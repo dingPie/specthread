@@ -13,6 +13,7 @@ import { checkSectionRefs } from './checks/sections.ts';
 import { checkRuleDeclared } from './checks/style.ts';
 import { checkTimestamps } from './checks/timestamps.ts';
 import { checkToc } from './checks/toc.ts';
+import { checkTools } from './checks/tool.ts';
 import { isIgnored } from './utils/ignore.ts';
 import { isSkipped } from './utils/scope.ts';
 import type { DocIndex, Finding } from './types.ts';
@@ -34,6 +35,14 @@ export const collectFindings = (index: DocIndex): Finding[] => {
   ];
 };
 
-/** skipCheck·기본 제외·인라인 억제를 거친 지적 */
-export const runCheck = (index: DocIndex): Finding[] =>
-  collectFindings(index).filter((f) => !isSkipped(f, index.config) && !isIgnored(index, f));
+/** 저장소 단위 지적. 파일 범위와 관계없어 skipCheck·기본 제외를 적용하지 않는다 */
+const collectRepoFindings = (index: DocIndex): Finding[] =>
+  index.config.features.tools ? checkTools(index) : [];
+
+/** skipCheck·기본 제외·인라인 억제를 거친 지적과 저장소 단위 지적 */
+export const runCheck = (index: DocIndex): Finding[] => {
+  const fileFindings = collectFindings(index).filter(
+    (f) => !isSkipped(f, index.config) && !isIgnored(index, f),
+  );
+  return [...fileFindings, ...collectRepoFindings(index)];
+};

@@ -6,7 +6,7 @@
  * `Record<RuleId, string>` 이라 규칙을 더하면 여기도 채워야 컴파일된다.
  */
 import { TAIL_NAMES } from './docs.ts';
-import { PENDING_PATH, RULES_PATH } from './paths.ts';
+import { CONFIG_PATH, PENDING_PATH, RULES_PATH } from './paths.ts';
 import { RULE, type RuleId } from './rules.ts';
 
 const GEN = 'npx specthread gen --write';
@@ -51,4 +51,7 @@ export const FIX: Record<RuleId, string> = {
 
   [RULE.TOC.MISSING]: GEN,
   [RULE.TOC.STALE]: GEN,
+
+  [RULE.TOOL.UNCONFIGURED]: `${CONFIG_PATH} 의 \`tidy\` 에 저장소의 린터·포매터 실행 명령을 적는다. 쓰지 않으면 \`features.tools\` 를 false 로 둔다`,
+  [RULE.TOOL.COMMAND_MISSING]: '실행 파일을 설치하거나 `tidy` 의 명령을 고친다',
 };

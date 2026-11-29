@@ -56,6 +56,25 @@ export interface FeaturesConfig {
   markers: boolean;
   /** 참조 절 자동 생성. false → reference/* 검사 + gen references 스킵 */
   references: boolean;
+  /** 코드 정리 명령 검사. false → tool/* 검사 비활성화 */
+  tools: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// 코드 정리
+// ---------------------------------------------------------------------------
+
+/**
+ * `specthread tidy` 가 실행하는 명령 하나. 저장소에 이미 있는 script·러너·도구 명령을 적는다.
+ * specthread 는 명령의 의미를 모르고 실행만 한다.
+ */
+export interface TidyEntry {
+  /** 전체 검사 명령. 그대로 실행한다 */
+  all: string;
+  /** 변경 파일 경로를 뒤에 붙여 실행하는 명령. 없으면 언제나 `all` 로 실행한다 */
+  changed?: string;
+  /** `changed` 에 넘길 파일의 확장자. 없으면 변경 파일을 모두 넘긴다 */
+  extensions?: string[];
 }
 
 // ---------------------------------------------------------------------------
@@ -104,6 +123,9 @@ export interface SpecthreadConfig {
 
   features: FeaturesConfig;
   markers: MarkersConfig;
+
+  /** `specthread tidy` 가 차례로 실행하는 명령 */
+  tidy: TidyEntry[];
 
   /**
    * 문서명 해소 시 무시할 단어.
@@ -174,11 +196,13 @@ export const DEFAULT_CONFIG: SpecthreadConfig = {
   features: {
     markers: true,
     references: true,
+    tools: true,
   },
   markers: {
     types: ["system"],
     timepoints: [],
   },
+  tidy: [],
   ignoreDocNames: [],
   skipCheck: [],
   skipRefs: [],

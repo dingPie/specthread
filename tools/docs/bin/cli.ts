@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { EXIT } from "../constants/exit.ts";
+import { ALL_RULE_IDS } from "../constants/rules.ts";
 
 const [command, ...rest] = process.argv.slice(2);
 
@@ -11,8 +12,11 @@ commands:
   init [--tools claude,cursor]   프로젝트에 SDD 체계 초기화
   init --force                   패키지 파일(rules·템플릿·스킬)을 새 버전으로 갱신하고
                                  남은 정리를 위한 업데이트 프롬프트 출력
-  check                          문서 정합성 검사 (30개 규칙)
+  check                          문서 정합성 검사 (${ALL_RULE_IDS.length}개 규칙)
   gen [--write]                  참조 절·목차·보류 사항 요약 생성
+  tidy [파일...]                 config 의 tidy 명령 실행 (changed 가 있으면 변경 파일만)
+  tidy --all                     모든 tidy 명령을 전체 검사로 실행
+  tidy --hook <도구>             에이전트 훅에서 실행 (claude, codex, antigravity)
   help                           이 도움말 표시
 
 examples:
@@ -20,6 +24,7 @@ examples:
   npx specthread check           문서 규칙 위반 검사
   npx specthread gen             변경 대상 미리보기
   npx specthread gen --write     실제 적용
+  npx specthread tidy            코드를 고친 뒤 린터·포매터 실행
 
 https://github.com/dingPie/specthread`;
 
@@ -30,6 +35,9 @@ const run = async () => {
       break;
     case "gen":
       await import("./generate.ts");
+      break;
+    case "tidy":
+      await import("./tidy.ts");
       break;
     case "init":
       await (await import("../commands/init.ts")).init(rest);

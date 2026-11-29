@@ -173,6 +173,66 @@ const skipCheckList: Check = (v) => {
     : '항목은 경로 문자열이거나 { "path": 문자열, "only": 문자열 배열 } 이어야 한다';
 };
 
+const TIDY_KEYS = new Set(["all", "changed", "extensions"]);
+
+const isNonEmptyString = (v: unknown): v is string =>
+  typeof v === "string" && v.trim() !== "";
+
+const extensionProblems = (entry: Record<string, unknown>): string[] => {
+  if (entry.changed === undefined) {
+    return ["extensions 는 changed 와 함께 쓴다"];
+  }
+  
+  if (!isStringArray(entry.extensions)) {
+    return ["extensions 는 문자열 배열이어야 한다"];
+  }
+
+  const noDot = entry.extensions.filter((ext) => !ext.startsWith("."));
+  if (noDot.length === 0) return [];
+  
+  return [`extensions 는 점으로 시작한다 - ${noDot.join(", ")}`];
+};
+
+/** tidy 항목 하나의 문제. 오타 난 키가 무시되지 않게 모르는 키도 문제로 본다 */
+const tidyEntryProblems = (entry: unknown): string[] => {
+  if (!isPlainObject(entry)) {
+    return ['{ "all": 문자열 } 형태의 객체여야 한다'];
+  }
+
+  const problems: string[] = [];
+  const unknownKeys = Object.keys(entry).filter((k) => !TIDY_KEYS.has(k));
+
+  for (const key of unknownKeys) {
+    problems.push(`알 수 없는 키 ${key}`);
+  }
+  if (!isNonEmptyString(entry.all)) {
+    problems.push("all 은 비어 있지 않은 문자열이어야 한다");
+  }
+  if (entry.changed !== undefined && !isNonEmptyString(entry.changed)) {
+    problems.push("changed 는 비어 있지 않은 문자열이어야 한다");
+  }
+  if (entry.extensions !== undefined) {
+    problems.push(...extensionProblems(entry));
+  }
+
+  return problems;
+};
+
+const tidyList: Check = (v) => {
+  if (!Array.isArray(v)) return "배열이어야 한다";
+
+  const messages: string[] = [];
+
+  for (const [i, entry] of v.entries()) {
+    for (const problem of tidyEntryProblems(entry)) {
+      messages.push(`${i + 1}번째 항목 - ${problem}`);
+    }
+  }
+
+  if (messages.length === 0) return null;
+  return messages.join("; ");
+};
+
 /** 키 하나의 모양. 값을 직접 보거나, 하위 키를 갖거나, 임의 키의 값을 본다 */
 interface Field {
   check?: Check;
@@ -186,7 +246,11 @@ const SCHEMA: Record<string, Field> = {
     fields: { doc: { check: stringArray }, source: { check: stringArray } },
   },
   features: {
-    fields: { markers: { check: bool }, references: { check: bool } },
+    fields: {
+      markers: { check: bool },
+      references: { check: bool },
+      tools: { check: bool },
+    },
   },
   markers: {
     fields: {
@@ -194,6 +258,7 @@ const SCHEMA: Record<string, Field> = {
       timepoints: { check: stringArray },
     },
   },
+  tidy: { check: tidyList },
   ignoreDocNames: { check: stringArray },
   skipCheck: { check: skipCheckList },
   skipRefs: { check: stringArray },

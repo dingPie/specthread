@@ -1,5 +1,5 @@
 /**
- * 규칙 선언 대조 (`specthread/rules.md` §5).
+ * 규칙 선언 대조 (`specthread/rules.md` §6).
  *
  * 코드에 있는 검사 id 가 규칙 문서에 선언됐는지 본다. 선언이 없으면 문서화되지 않은
  * 규칙을 강제하는 것이다. 역방향 (문서에만 있고 코드에 없는 것) 은 절 단위 판정이 애매해
@@ -21,6 +21,7 @@ const enabledRuleIds = (index: DocIndex): readonly string[] => {
     const group = id.split('/')[0];
     if (group === 'reference') return features.references;
     if (group === 'marker' || group === 'pending') return features.markers;
+    if (group === 'tool') return features.tools;
     return true;
   });
 };
