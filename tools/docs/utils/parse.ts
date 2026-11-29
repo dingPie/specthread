@@ -5,6 +5,7 @@
  * 코드블록 안은 전부 무시한다. 템플릿과 규칙 문서는 골격과 예시를 코드블록에 담는다.
  */
 import { TAIL, TAIL_NAMES } from "../constants/docs.ts";
+import { UNCOMMENTABLE_EXTENSIONS } from "../constants/ecosystem.ts";
 import { MARKER, PENDING_ITEM, PENDING_JSON } from "../constants/patterns.ts";
 import { slugify, splitHeadingNum } from "./anchor.ts";
 import type {
@@ -61,7 +62,9 @@ export const codeSpanMask = (line: string): boolean[] => {
     if (line[i] !== "`") continue;
     if (open < 0) open = i;
     else {
-      for (let j = open; j <= i; j++) mask[j] = true;
+      for (let j = open; j <= i; j++) {
+        mask[j] = true;
+      }
       open = -1;
     }
   }
@@ -104,9 +107,6 @@ const LINK = /\[([^\]]*)\]\(([^)\s]+)\)/g;
 /** 변경 이력 표의 첫 칸 날짜 */
 const CHANGELOG_DATE = /^\|\s*(\d{4}-\d{2}-\d{2})/;
 
-/** 주석 불가 확장자. `"_pending"` 키 패턴을 추가로 스캔한다 */
-const UNCOMMENTABLE_EXTS = new Set([".json"]);
-
 /**
  * 마커를 모은다.
  *
@@ -119,14 +119,16 @@ export const parseMarkers = (
   path?: string,
 ): Marker[] => {
   const ext = path ? path.slice(path.lastIndexOf(".")).toLowerCase() : "";
-  const isUncommentable = UNCOMMENTABLE_EXTS.has(ext);
+  const isUncommentable = UNCOMMENTABLE_EXTENSIONS.includes(ext);
   const out: Marker[] = [];
   const scan = (line: string, i: number) => {
-    for (const m of line.matchAll(MARKER))
+    for (const m of line.matchAll(MARKER)) {
       out.push({ kind: m[1], slug: m[2], line: i + 1 });
+    }
     if (isUncommentable) {
-      for (const m of line.matchAll(PENDING_JSON))
+      for (const m of line.matchAll(PENDING_JSON)) {
         out.push({ kind: m[1], slug: m[2], line: i + 1 });
+      }
     }
   };
   if (kind === "doc") eachContentLine(lines, scan);

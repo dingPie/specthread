@@ -13,7 +13,7 @@
  * 함수를 불러 지금 내용과 비교한다.
  */
 import { PENDING_PATH } from '../constants/paths.ts';
-import { ITEM_HEADING, TIMEPOINT } from '../constants/patterns.ts';
+import { ITEM_HEADING, TIMEPOINT_LINE } from '../constants/patterns.ts';
 import { slugify } from '../utils/anchor.ts';
 import { eachContentLine } from '../utils/parse.ts';
 import { isWorkDoc } from '../utils/scope.ts';
@@ -21,9 +21,6 @@ import type { DocIndex, IndexedFile } from '../types.ts';
 
 /** 관리 문서인지. 표는 그 한 파일에만 붙는다 */
 export const isPendingDoc = (file: IndexedFile): boolean => file.path === PENDING_PATH;
-
-/** 항목 첫 본문 줄의 시점 표기 */
-const TIMEPOINT_LINE = new RegExp(`^${TIMEPOINT.source}$`);
 
 /** 표 한 행이 되는 항목 하나 */
 export interface SummaryRow {

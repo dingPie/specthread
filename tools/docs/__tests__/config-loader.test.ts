@@ -76,7 +76,61 @@ test('path 는 키 단위로 합치지 않고 통째로 교체한다', () => {
 
 test('그 밖의 객체는 키 단위로 합친다', () => {
   const config = load('{ "features": { "references": false } }');
-  assert.deepEqual(config.features, { markers: true, references: false });
+  assert.deepEqual(config.features, { markers: true, references: false, tools: true });
+});
+
+const messagesOf = (fn: () => unknown): string[] => {
+  try {
+    fn();
+  } catch (e) {
+    if (e instanceof ConfigError) return e.problems.map((p) => p.message);
+    throw e;
+  }
+  return [];
+};
+
+test('tidy 항목은 all 과 선택 항목 changed·extensions 를 받는다', () => {
+  const config = load(`{
+  "tidy": [
+    { "all": "pnpm format", "changed": "pnpm exec prettier --write", "extensions": [".ts"] },
+    { "all": "pnpm lint" },
+  ],
+}`);
+  assert.deepEqual(config.tidy, [
+    { all: 'pnpm format', changed: 'pnpm exec prettier --write', extensions: ['.ts'] },
+    { all: 'pnpm lint' },
+  ]);
+});
+
+test('tidy 항목의 문제를 항목 번호와 함께 모두 모은다', () => {
+  const messages = messagesOf(() =>
+    load(`{
+  "tidy": [
+    "pnpm lint",
+    { "all": " " },
+    { "all": "a", "extensions": [".ts"] },
+    { "all": "a", "changed": "b", "extensions": ["ts"] },
+    { "all": "a", "command": "b" }
+  ]
+}`),
+  );
+  assert.equal(messages.length, 1);
+
+  const expected = [
+    '1번째 항목 - { "all": 문자열 } 형태의 객체여야 한다',
+    '2번째 항목 - all 은 비어 있지 않은 문자열이어야 한다',
+    '3번째 항목 - extensions 는 changed 와 함께 쓴다',
+    '4번째 항목 - extensions 는 점으로 시작한다 - ts',
+    '5번째 항목 - 알 수 없는 키 command',
+  ];
+  for (const part of expected) {
+    assert.ok(messages[0].includes(part), `${part} 가 없다`);
+  }
+});
+
+test('config.local.jsonc 의 tidy 는 항목을 합치지 않고 통째로 교체한다', () => {
+  const config = load('{ "tidy": [{ "all": "pnpm lint" }] }', '{ "tidy": [{ "all": "make lint" }] }');
+  assert.deepEqual(config.tidy, [{ all: 'make lint' }]);
 });
 
 test('타입이 틀린 값은 파일과 키를 담아 모두 모아 던진다', () => {

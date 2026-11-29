@@ -40,3 +40,6 @@ export const TIMEPOINT = /작성일\s+(\d{4}-\d{2}-\d{2})(?:\s*\/\s*해결 예�
 
 /** 전역 플래그가 필요한 자리용. 같은 형식을 두 번 적지 않으려고 여기서 만든다 */
 export const timepointGlobal = (): RegExp => new RegExp(TIMEPOINT.source, 'g');
+
+/** 시점 표기만 있는 줄. 관리 문서 항목 헤딩 다음 첫 내용 줄에 온다 */
+export const TIMEPOINT_LINE = new RegExp(`^${TIMEPOINT.source}$`);

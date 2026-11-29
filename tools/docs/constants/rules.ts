@@ -91,6 +91,12 @@ export const RULE = {
     /** 목차가 헤딩과 어긋난다 */
     STALE: 'toc/stale',
   },
+  TOOL: {
+    /** 코드 파일이 있는데 `tidy` 명령이 없다 */
+    UNCONFIGURED: 'tool/unconfigured',
+    /** `tidy` 명령의 실행 파일을 찾을 수 없다 */
+    COMMAND_MISSING: 'tool/command-missing',
+  },
 } as const;
 
 /** 중첩 구조에서 잎 문자열만 뽑는다 */

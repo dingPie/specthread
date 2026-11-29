@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
@@ -49,11 +50,15 @@ test(
   '--force 는 패키지 파일만 갱신하고 사용자 파일은 그대로 둔다',
   withProject((p) => {
     const user = [CONFIG_PATH, PROJECT_PATH, PENDING_PATH];
-    for (const path of [...user, RULES_PATH]) p.write(path, `손으로 고침 ${path}\n`);
+    for (const path of [...user, RULES_PATH]) {
+      p.write(path, `손으로 고침 ${path}\n`);
+    }
 
     const r = cli(p.root, 'init', '--force');
 
-    for (const path of user) assert.equal(p.read(path), `손으로 고침 ${path}\n`);
+    for (const path of user) {
+      assert.equal(p.read(path), `손으로 고침 ${path}\n`);
+    }
     assert.notEqual(p.read(RULES_PATH), `손으로 고침 ${RULES_PATH}\n`);
     assert.match(r.stdout, /사용자 파일\. 건너뜀/);
   }),
@@ -176,5 +181,119 @@ test(
     assert.doesNotMatch(prompt, /파일을 옮겨야 해/);
     assert.match(prompt, new RegExp(`^ {3}- ${PROJECT_PATH}: "\`config\.jsonc\` 에서 경로를 override`, 'm'));
     assert.match(prompt, /^ {3}- docs\/$/m);
+  }),
+);
+
+test('--tools 는 도구마다 지시 파일과 스킬을 설치하고, 모르는 도구는 알리고 건너뛴다', () => {
+  const root = mkdtempSync(join(tmpdir(), 'specthread-tools-'));
+  try {
+    const r = cli(root, 'init', '--tools', 'codex,cursor');
+    assert.equal(r.status, 0);
+    assert.ok(r.stdout.includes('--tools cursor: 지원하지 않는 도구'));
+    assert.equal(existsSync(join(root, 'CLAUDE.md')), false);
+    assert.equal(existsSync(join(root, '.claude')), false);
+
+    cli(root, 'init', '--tools', 'claude');
+    assert.equal(readFileSync(join(root, 'CLAUDE.md'), 'utf8'), '@AGENTS.md\n');
+    assert.ok(existsSync(join(root, '.claude/skills/plan-run/SKILL.md')));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+const readJson = (p: Project, path: string) => JSON.parse(p.read(path));
+
+test(
+  'init 은 claude 편집 후 훅에 tidy 를 한 번만 더하고, 기존 설정은 그대로 둔다',
+  withProject((p) => {
+    assert.deepEqual(readJson(p, '.claude/settings.json').hooks.PostToolUse, [
+      {
+        matcher: 'Edit|Write|MultiEdit',
+        hooks: [{ type: 'command', command: 'npx specthread tidy --hook claude' }],
+      },
+    ]);
+
+    const own = { permissions: { allow: ['Bash(ls)'] }, hooks: { PostToolUse: [{ matcher: 'Bash', hooks: [] }] } };
+    p.write('.claude/settings.json', JSON.stringify(own));
+    cli(p.root, 'init', '--force');
+    cli(p.root, 'init', '--force');
+
+    const merged = readJson(p, '.claude/settings.json');
+    assert.deepEqual(merged.permissions, own.permissions);
+    assert.equal(merged.hooks.PostToolUse.length, 2);
+  }),
+);
+
+test(
+  '훅 설정 파일이 JSON 객체가 아니면 건드리지 않는다',
+  withProject((p) => {
+    p.write('.claude/settings.json', '{ broken');
+    const r = cli(p.root, 'init', '--force');
+    assert.equal(p.read('.claude/settings.json'), '{ broken');
+    assert.ok(r.stdout.includes('JSON 객체로 읽지 못함'));
+  }),
+);
+
+test('codex 와 antigravity 는 각자의 설정 파일과 모양으로 훅을 더한다', () => {
+  const root = mkdtempSync(join(tmpdir(), 'specthread-hooks-'));
+  try {
+    const r = cli(root, 'init', '--tools', 'codex,antigravity');
+    const read = (path: string) => JSON.parse(readFileSync(join(root, path), 'utf8'));
+
+    const [codex] = read('.codex/hooks.json').hooks.PostToolUse;
+    assert.equal(codex.matcher, 'apply_patch|Edit|Write');
+    assert.equal(codex.hooks[0].command, 'npx specthread tidy --hook codex');
+
+    const [antigravity] = read('.agents/hooks.json')['specthread-tidy'].PostToolUse;
+    assert.equal(antigravity.matcher, 'write_to_file|replace_file_content|multi_replace_file_content');
+    assert.equal(antigravity.hooks[0].command, 'npx specthread tidy --hook antigravity');
+
+    assert.ok(r.stdout.includes('/hooks'));
+    assert.equal(existsSync(join(root, '.claude')), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test(
+  'claude 를 고르면 convention-check 스킬을 서브에이전트 실행 설정과 함께 설치한다',
+  withProject((p) => {
+    const skill = p.read('.claude/skills/convention-check/SKILL.md');
+    assert.ok(skill.includes('name: convention-check'));
+    assert.ok(skill.includes('context: fork'));
+  }),
+);
+
+test('새 설정을 만들 때 tidy 후보가 하나면 값으로, 여럿이면 주석으로 넣는다', () => {
+  const root = mkdtempSync(join(tmpdir(), 'specthread-candidate-'));
+  try {
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ scripts: { lint: 'eslint .' } }));
+    const one = cli(root, 'init');
+    assert.ok(one.stdout.includes('tidy 후보: package.json scripts (npm run lint)'));
+    assert.ok(!one.stdout.includes('이전 버전에서 올린 프로젝트'));
+    assert.ok(readFileSync(join(root, CONFIG_PATH), 'utf8').includes('"tidy": [\n    { "all": "npm run lint" }'));
+
+    rmSync(join(root, CONFIG_PATH));
+    writeFileSync(join(root, '.pre-commit-config.yaml'), 'repos: []\n');
+    cli(root, 'init');
+    const text = readFileSync(join(root, CONFIG_PATH), 'utf8');
+    assert.ok(text.includes('// 후보: .pre-commit-config.yaml'));
+    assert.ok(text.includes('// 후보: package.json scripts'));
+    assert.equal(cli(root, 'check').stdout.includes('tool/unconfigured'), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test(
+  '코드가 있는데 tidy 가 없으면 업데이트 프롬프트가 찾은 후보를 주고 고르게 한다',
+  withProject((p) => {
+    assert.ok(!promptOf(cli(p.root, 'init', '--force').stdout).includes('`tidy` 가 없어'));
+
+    p.write('src/a.ts', 'export const a = 1;\n');
+    p.write('package.json', JSON.stringify({ scripts: { format: 'prettier -w .' } }));
+    const prompt = promptOf(cli(p.root, 'init', '--force').stdout);
+    assert.ok(prompt.includes('`tidy` 가 없어'));
+    assert.ok(prompt.includes('package.json scripts (npm run format)'));
   }),
 );

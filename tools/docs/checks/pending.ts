@@ -7,7 +7,7 @@
  */
 import type { SpecthreadConfig } from '../config.schema.ts';
 import { PENDING_PATH } from '../constants/paths.ts';
-import { ITEM_AS_LI, ITEM_HEADING, timepointGlobal } from '../constants/patterns.ts';
+import { ITEM_AS_LI, ITEM_HEADING, TIMEPOINT_LINE, timepointGlobal } from '../constants/patterns.ts';
 import { RULE } from '../constants/rules.ts';
 import { summaryBlocks } from '../gen/summary.ts';
 import { invertByTarget, pendingSectionBlock } from '../gen/pending-section.ts';
@@ -25,9 +25,6 @@ const SENTENCE_END = /(다|음|함|것|임)\.(\s|$)|\.\s+\S/;
 
 /** 한 줄 안의 선택지 표기. 둘 이상이면 `li` 로 내야 한다 */
 const INLINE_OPTION = /[(（][a-zi0-9]{1,3}[)）]/g;
-
-/** 시점 줄. 항목 헤딩 다음 첫 내용 줄에 온다 */
-const TIMEPOINT_LINE = new RegExp(`^${timepointGlobal().source}$`);
 
 /** 헤딩 안에 남은 시점 표기. 앵커가 시점에 묶이므로 막는다 */
 const TIMEPOINT_INLINE = timepointGlobal();

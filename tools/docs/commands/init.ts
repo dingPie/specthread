@@ -12,7 +12,21 @@ import {
   SPECTHREAD_DIR,
   TEMPLATES_DIR,
 } from "../constants/paths.ts";
+import {
+  AGENT_TOOL_NAMES,
+  AGENT_TOOLS,
+  isAgentToolName,
+  type AgentToolName,
+  type InstructionFile,
+} from "../constants/ecosystem.ts";
+import {
+  AGENTS_SECTION,
+  SCAFFOLD_SKILLS_DIR,
+  SKILLS,
+} from "../constants/scaffold.ts";
 import { renderConfig } from "./config-template.ts";
+import { installTidyHook, type HookStatus } from "./hooks.ts";
+import { describeCandidate, tidyCandidates } from "../tidy-detect.ts";
 import {
   renderUpgradePrompt,
   versionSteps,
@@ -20,9 +34,6 @@ import {
   type UpgradeContext,
 } from "./upgrade/index.ts";
 import { isLegacyAgents } from "./upgrade/v0.2.ts";
-
-const SPECTHREAD_START = "<!-- specthread:start -->";
-const SPECTHREAD_END = "<!-- specthread:end -->";
 
 const scaffoldDir = (): string => {
   const thisFile = dirname(fileURLToPath(import.meta.url));
@@ -89,7 +100,7 @@ const copyFile = ({ src, ...rest }: CopyInput): WriteStatus =>
 
 /** 표식으로 감싼 specthread 섹션. 표식 사이만 패키지가 갱신한다 */
 const wrapSection = (section: string): string =>
-  `${SPECTHREAD_START}\n${section}\n${SPECTHREAD_END}`;
+  `${AGENTS_SECTION.START}\n${section}\n${AGENTS_SECTION.END}`;
 
 /** AGENTS.md 의 specthread 섹션을 맞춘다 */
 const ensureAgentsMd = (cwd: string, scaffold: string): AgentsStatus => {
@@ -103,15 +114,15 @@ const ensureAgentsMd = (cwd: string, scaffold: string): AgentsStatus => {
   }
 
   const content = readFileSync(dest, "utf8");
-  const start = content.indexOf(SPECTHREAD_START);
+  const start = content.indexOf(AGENTS_SECTION.START);
   if (start >= 0) {
-    const end = content.indexOf(SPECTHREAD_END, start);
+    const end = content.indexOf(AGENTS_SECTION.END, start);
     // 끝 표식이 없으면 섹션이 어디서 끝나는지 알 수 없다. 추측해서 바꾸면 사용자 내용을 지운다
     if (end < 0) {
-      console.log(`  AGENTS.md ${SPECTHREAD_END} 표식 없음. 건드리지 않음`);
+      console.log(`  AGENTS.md ${AGENTS_SECTION.END} 표식 없음. 건드리지 않음`);
       return "broken";
     }
-    const after = content.slice(end + SPECTHREAD_END.length);
+    const after = content.slice(end + AGENTS_SECTION.END.length);
     writeFileSync(
       dest,
       `${content.slice(0, start)}${wrapSection(section)}${after}`,
@@ -136,23 +147,41 @@ const ensureAgentsMd = (cwd: string, scaffold: string): AgentsStatus => {
   return "written";
 };
 
-const ensureClaudeMd = (cwd: string): void => {
-  const dest = join(cwd, "CLAUDE.md");
+/** 도구의 지시 파일이 AGENTS.md 를 불러오게 한다 */
+const ensureInstructionFile = (cwd: string, file: InstructionFile): void => {
+  const dest = join(cwd, file.path);
 
   if (!existsSync(dest)) {
-    writeFileSync(dest, "@AGENTS.md\n", "utf8");
-    console.log("  CLAUDE.md 생성");
+    writeFileSync(dest, `${file.importLine}\n`, "utf8");
+    console.log(`  ${file.path} 생성`);
     return;
   }
 
   const content = readFileSync(dest, "utf8");
-  if (content.includes("@AGENTS.md")) {
-    console.log("  CLAUDE.md 이미 @AGENTS.md 참조 포함");
+  if (content.includes(file.importLine)) {
+    console.log(`  ${file.path} 이미 ${file.importLine} 참조 포함`);
     return;
   }
 
-  writeFileSync(dest, `${content.trimEnd()}\n\n@AGENTS.md\n`, "utf8");
-  console.log("  CLAUDE.md @AGENTS.md 추가");
+  writeFileSync(dest, `${content.trimEnd()}\n\n${file.importLine}\n`, "utf8");
+  console.log(`  ${file.path} ${file.importLine} 추가`);
+};
+
+const HOOK_LABEL: Record<HookStatus, string> = {
+  added: "tidy 훅 추가",
+  exists: "tidy 훅 이미 있음. 건너뜀",
+  invalid: "JSON 객체로 읽지 못함. 건너뜀",
+};
+
+/** 편집 후 훅에 tidy 를 더하고 결과를 알린다 */
+const addTidyHook = (cwd: string, tool: AgentToolName): void => {
+  const { hook } = AGENT_TOOLS[tool];
+  const status = installTidyHook(cwd, tool);
+
+  console.log(`  ${hook.path} ${HOOK_LABEL[status]}`);
+  if (status === "added" && hook.notice !== undefined) {
+    console.log(`    ${hook.notice}`);
+  }
 };
 
 /** 개인 설정이 커밋되지 않게 한다. 이미 적혀 있으면 건드리지 않는다 */
@@ -179,18 +208,46 @@ const ensureGitignore = (cwd: string): void => {
   console.log(`  .gitignore ${LOCAL_CONFIG_PATH} 추가`);
 };
 
-const SKILLS = ["plan-open", "plan-run", "plan-close"];
-
 /** 업데이트 프롬프트 구분선. 사용자가 이 사이를 복사해 AI 에 전달한다 */
 const PROMPT_START =
   "── 업데이트 프롬프트: 아래를 AI 에게 그대로 전달한다 ──────────────";
 const PROMPT_END =
   "──────────────────────────────────────────────────────────────";
 
-const parseTools = (args: string[]): Set<string> => {
+/** `--tools` 의 도구. 생략하면 claude. 모르는 이름은 알리고 건너뛴다 */
+const parseTools = (args: string[]): AgentToolName[] => {
   const idx = args.indexOf("--tools");
-  if (idx === -1 || idx + 1 >= args.length) return new Set(["claude"]);
-  return new Set(args[idx + 1].split(",").map((t) => t.trim().toLowerCase()));
+  if (idx === -1 || idx + 1 >= args.length) return ["claude"];
+
+  const names = args[idx + 1].split(",").map((t) => t.trim().toLowerCase());
+  const tools: AgentToolName[] = [];
+
+  for (const name of names) {
+    if (isAgentToolName(name)) {
+      tools.push(name);
+    } else {
+      const known = AGENT_TOOL_NAMES.join(", ");
+      console.log(`  --tools ${name}: 지원하지 않는 도구. 건너뜀 (${known})`);
+    }
+  }
+
+  return tools;
+};
+
+/**
+ * 새로 만드는 config.jsonc. 저장소에서 찾은 tidy 후보가 하나면 값으로, 여럿이면 주석으로 넣는다.
+ */
+const initialConfig = (cwd: string): string => {
+  const candidates = tidyCandidates(cwd);
+
+  for (const candidate of candidates) {
+    console.log(`  tidy 후보: ${describeCandidate(candidate)}`);
+  }
+  if (candidates.length === 1) {
+    return renderConfig({ ...DEFAULT_CONFIG, tidy: candidates[0].entries });
+  }
+
+  return renderConfig(DEFAULT_CONFIG, candidates);
 };
 
 const STATUS_LABEL = {
@@ -220,7 +277,7 @@ export const init = (args: string[]): void => {
 
   const configStatus = putFile({
     dest: join(cwd, CONFIG_PATH),
-    content: renderConfig(DEFAULT_CONFIG),
+    content: initialConfig(cwd),
     force,
     owner: "user",
   });
@@ -242,8 +299,9 @@ export const init = (args: string[]): void => {
     [PROJECT_PATH, "user"],
     [PENDING_PATH, "user"],
   ];
-  for (const [dest, owner] of docs)
+  for (const [dest, owner] of docs) {
     put({ src: join(scaffold, basename(dest)), dest, owner });
+  }
 
   for (const file of ["spec.md", "plan.md"]) {
     put({
@@ -256,13 +314,21 @@ export const init = (args: string[]): void => {
   const agents = ensureAgentsMd(cwd, scaffold);
   ensureGitignore(cwd);
 
-  if (tools.has("claude")) {
-    ensureClaudeMd(cwd);
+  for (const name of tools) {
+    const { instructionFile, skillsDir } = AGENT_TOOLS[name];
 
-    for (const name of SKILLS) {
+    if (instructionFile !== undefined) {
+      ensureInstructionFile(cwd, instructionFile);
+    }
+    addTidyHook(cwd, name);
+    if (skillsDir === undefined) {
+      continue;
+    }
+
+    for (const skill of SKILLS) {
       put({
-        src: join(scaffold, "claude", "skills", name, "SKILL.md"),
-        dest: `.claude/skills/${name}/SKILL.md`,
+        src: join(scaffold, SCAFFOLD_SKILLS_DIR, skill, "SKILL.md"),
+        dest: `${skillsDir}/${skill}/SKILL.md`,
         owner: "package",
       });
     }
@@ -275,7 +341,8 @@ export const init = (args: string[]): void => {
     unknownKeys: unknown,
     agents,
     overwritten,
-    skills: tools.has("claude") ? SKILLS : [],
+    // 이전 버전은 Claude 스킬만 설치했다. 업데이트 감지는 그 경로를 본다
+    skills: tools.includes("claude") ? [...SKILLS] : [],
   };
 
   if (force) {
@@ -290,11 +357,12 @@ export const init = (args: string[]): void => {
 
   if (agents === "broken") {
     console.log(
-      `\nAGENTS.md 의 specthread 섹션 끝에 ${SPECTHREAD_END} 를 넣고 다시 실행한다.`,
+      `\nAGENTS.md 의 specthread 섹션 끝에 ${AGENTS_SECTION.END} 를 넣고 다시 실행한다.`,
     );
   }
   // 이전 버전의 흔적은 지우지 않는다. 사용자가 고쳤을 수 있어서 프롬프트로 확인을 맡긴다
-  if (versionSteps(ctx).length > 0) {
+  // 방금 만든 설정에서 나온 단계는 이전 버전의 흔적이 아니다
+  if (configStatus !== "created" && versionSteps(ctx).length > 0) {
     console.log(
       "\n이전 버전에서 올린 프로젝트로 보인다. `npx specthread init --force` 로 패키지 파일을 갱신하면 남은 정리를 위한 프롬프트를 출력한다.",
     );

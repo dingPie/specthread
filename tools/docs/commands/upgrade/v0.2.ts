@@ -10,6 +10,7 @@ import {
   PENDING_PATH,
   PROJECT_PATH,
 } from "../../constants/paths.ts";
+import { AGENTS_SECTION } from "../../constants/scaffold.ts";
 import {
   bullets,
   type Step,
@@ -93,7 +94,7 @@ const steps = (ctx: UpgradeContext): Step[] => {
 
   if (ctx.agents === "legacy") {
     out.push([
-      "`AGENTS.md` 의 specthread 섹션을 `<!-- specthread:start -->` 와 `<!-- specthread:end -->` 로 감싸줘. " +
+      `\`AGENTS.md\` 의 specthread 섹션을 \`${AGENTS_SECTION.START}\` 와 \`${AGENTS_SECTION.END}\` 로 감싸줘. ` +
         "섹션은 `# specthread` 제목부터 그 섹션 끝까지야. 그 밖의 내용은 그대로 둬.",
       ...bullets([
         "specthread 섹션이 두 번 들어 있으면 뒤의 것을 지워줘.",

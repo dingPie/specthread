@@ -34,6 +34,19 @@ test('확장자 기본값이 주석이 아니라 실제 키로 들어간다', ()
   }
 });
 
+test('tidy 항목이 없으면 예시를 주석으로, 있으면 값으로 생성한다', () => {
+  assert.ok(renderConfig(DEFAULT_CONFIG).includes('// "tidy": ['));
+
+  const custom = {
+    ...DEFAULT_CONFIG,
+    tidy: [
+      { all: 'pnpm format', changed: 'pnpm exec prettier --write "x"', extensions: ['.ts', '.tsx'] },
+      { all: 'pnpm lint' },
+    ],
+  };
+  assert.deepEqual(loadRendered(renderConfig(custom)), custom);
+});
+
 test('값을 바꾸면 생성 결과에 반영된다', () => {
   const custom = {
     ...DEFAULT_CONFIG,

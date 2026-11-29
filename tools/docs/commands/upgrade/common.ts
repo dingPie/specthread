@@ -4,6 +4,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { DEFAULT_CONFIG, type PathConfig } from "../../config.schema.ts";
+import { AGENTS_SECTION } from "../../constants/scaffold.ts";
 import { normalizeConfigPath, underPath } from "../../utils/path-match.ts";
 import { bullets, type Step, type UpgradeContext } from "./context.ts";
 
@@ -13,7 +14,7 @@ export const leadingSteps = (ctx: UpgradeContext): Step[] => {
 
   if (ctx.agents === "broken") {
     steps.push([
-      "`AGENTS.md` 에 `<!-- specthread:start -->` 는 있는데 `<!-- specthread:end -->` 가 없어. " +
+      `\`AGENTS.md\` 에 \`${AGENTS_SECTION.START}\` 는 있는데 \`${AGENTS_SECTION.END}\` 가 없어. ` +
         "specthread 섹션이 끝나는 줄 다음에 끝 표식을 넣고 `npx specthread init` 을 다시 실행해줘.",
     ]);
   }

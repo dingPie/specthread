@@ -6,7 +6,7 @@
  * `Record<RuleId, string>` 이라 규칙을 더하면 여기도 채워야 컴파일된다.
  */
 import { TAIL_NAMES } from './docs.ts';
-import { PENDING_PATH, RULES_PATH } from './paths.ts';
+import { CONFIG_PATH, PENDING_PATH, RULES_PATH } from './paths.ts';
 import { RULE, type RuleId } from './rules.ts';
 
 const GEN = 'npx specthread gen --write';
@@ -45,10 +45,13 @@ export const FIX: Record<RuleId, string> = {
   [RULE.SECTION_REF.AMBIGUOUS_DOC]: '경로가 들어간 앵커 링크로 바꾼다',
   [RULE.SECTION_REF.NO_DOC_NAME]: '문서 이름을 붙이거나 앵커 링크로 바꾼다',
 
-  [RULE.STYLE.RULE_UNDECLARED]: `${RULES_PATH} 의 해당 절에 검사 id 를 적는다`,
+  [RULE.STYLE.RULE_UNDECLARED]: `npx specthread init --force 로 ${RULES_PATH} 를 새 버전으로 바꾼다. 직접 더한 규칙이면 해당 절에 검사 id 를 적는다`,
 
   [RULE.TIMESTAMP.BODY_DATE]: '날짜를 변경 이력으로 옮긴다',
 
   [RULE.TOC.MISSING]: GEN,
   [RULE.TOC.STALE]: GEN,
+
+  [RULE.TOOL.UNCONFIGURED]: `${CONFIG_PATH} 의 \`tidy\` 에 저장소의 린터·포매터 실행 명령을 적는다. 쓰지 않으면 \`features.tools\` 를 false 로 둔다`,
+  [RULE.TOOL.COMMAND_MISSING]: '실행 파일을 설치하거나 `tidy` 의 명령을 고친다',
 };

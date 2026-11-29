@@ -13,11 +13,12 @@ import {
 } from "./context.ts";
 import { v0_2 } from "./v0.2.ts";
 import { v0_3 } from "./v0.3.ts";
+import { v0_4 } from "./v0.4.ts";
 
 export type { AgentsStatus, UpgradeContext } from "./context.ts";
 
 /** 오래된 버전부터 */
-export const VERSIONS: readonly VersionUpgrade[] = [v0_2, v0_3];
+export const VERSIONS: readonly VersionUpgrade[] = [v0_2, v0_3, v0_4];
 
 const HEADER = [
   "specthread 패키지 파일을 새 버전으로 갱신했어. 아래 단계를 순서대로 처리해줘.",

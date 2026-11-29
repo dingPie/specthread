@@ -4,6 +4,10 @@
  * 파싱과 검증은 `config-loader.ts` 가 한다. 규약 파일의 위치는 설정이 아니라
  * `constants/paths.ts` 가 갖는다.
  */
+import {
+  CODE_EXTENSIONS,
+  MARKABLE_EXTENSIONS,
+} from "./constants/ecosystem.ts";
 import type { RuleGroup } from "./constants/rules.ts";
 
 // ---------------------------------------------------------------------------
@@ -56,6 +60,25 @@ export interface FeaturesConfig {
   markers: boolean;
   /** 참조 절 자동 생성. false → reference/* 검사 + gen references 스킵 */
   references: boolean;
+  /** 코드 정리 명령 검사. false → tool/* 검사 비활성화 */
+  tools: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// 코드 정리
+// ---------------------------------------------------------------------------
+
+/**
+ * `specthread tidy` 가 실행하는 명령 하나. 저장소에 이미 있는 script·러너·도구 명령을 적는다.
+ * specthread 는 명령의 의미를 모르고 실행만 한다.
+ */
+export interface TidyEntry {
+  /** 전체 검사 명령. 그대로 실행한다 */
+  all: string;
+  /** 변경 파일 경로를 뒤에 붙여 실행하는 명령. 없으면 언제나 `all` 로 실행한다 */
+  changed?: string;
+  /** `changed` 에 넘길 파일의 확장자. 없으면 변경 파일을 모두 넘긴다 */
+  extensions?: string[];
 }
 
 // ---------------------------------------------------------------------------
@@ -105,6 +128,9 @@ export interface SpecthreadConfig {
   features: FeaturesConfig;
   markers: MarkersConfig;
 
+  /** `specthread tidy` 가 차례로 실행하는 명령 */
+  tidy: TidyEntry[];
+
   /**
    * 문서명 해소 시 무시할 단어.
    * 예: ["spec"] - "spec §4" 가 templates/spec.md 로 잘못 매칭되는 것 방지.
@@ -128,42 +154,10 @@ export interface SpecthreadConfig {
 // 기본값
 // ---------------------------------------------------------------------------
 
+/** 언어 확장자와 마커를 넣을 수 있는 형식을 합친 값. 코드 판정은 이 값이 아니라 `CODE_EXTENSIONS` 를 본다 */
 export const DEFAULT_FILE_KINDS: FileKindsConfig = {
   doc: [".md"],
-  source: [
-    ".js",
-    ".jsx",
-    ".mjs",
-    ".ts",
-    ".tsx",
-    ".mts",
-    ".py",
-    ".java",
-    ".kt",
-    ".c",
-    ".h",
-    ".cpp",
-    ".cs",
-    ".go",
-    ".rs",
-    ".swift",
-    ".php",
-    ".rb",
-    ".dart",
-    ".lua",
-    ".sh",
-    ".json",
-    ".jsonc",
-    ".yaml",
-    ".yml",
-    ".toml",
-    ".xml",
-    ".html",
-    ".css",
-    ".scss",
-    ".sql",
-    ".graphql",
-  ],
+  source: [...CODE_EXTENSIONS, ...MARKABLE_EXTENSIONS],
 };
 
 export const DEFAULT_CONFIG: SpecthreadConfig = {
@@ -174,11 +168,13 @@ export const DEFAULT_CONFIG: SpecthreadConfig = {
   features: {
     markers: true,
     references: true,
+    tools: true,
   },
   markers: {
     types: ["system"],
     timepoints: [],
   },
+  tidy: [],
   ignoreDocNames: [],
   skipCheck: [],
   skipRefs: [],
