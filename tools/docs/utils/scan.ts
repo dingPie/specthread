@@ -3,11 +3,12 @@
  *
  * 검사기와 생성기가 모두 이 색인 하나를 쓴다.
  */
-import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
+import { readFileSync, statSync, existsSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { CONVENTION_FILES } from "../constants/paths.ts";
 import { parseIgnoredLines } from "./ignore.ts";
 import { parseMarkdown, parseMarkers } from "./parse.ts";
+import { walkFiles } from "./walk.ts";
 import { makeRefContext, parseSectionRefs } from "./resolve.ts";
 import type { DocIndex, FileKind, IndexedFile } from "../types.ts";
 import type { FileKindsConfig, SpecthreadConfig } from "../config.schema.ts";
@@ -29,18 +30,6 @@ const kindFromPath = (file: string, extMap: Map<string, FileKind>): FileKind | n
   const dot = file.lastIndexOf(".");
   if (dot < 0) return null;
   return extMap.get(file.slice(dot).toLowerCase()) ?? null;
-};
-
-/** 디렉터리를 재귀로 훑어 파일 경로를 모은다. `node_modules` 와 숨김 디렉터리는 건너뛴다 */
-const walk = (dir: string, out: string[] = []): string[] => {
-  if (!existsSync(dir)) return out;
-  for (const entry of readdirSync(dir)) {
-    if (entry === "node_modules" || entry.startsWith(".")) continue;
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) walk(full, out);
-    else out.push(full);
-  }
-  return out;
 };
 
 /**
@@ -71,7 +60,7 @@ const collectTargets = (
     const abs = join(root, entry);
     if (!existsSync(abs)) continue;
     if (statSync(abs).isDirectory()) {
-      for (const file of walk(abs)) add(file);
+      for (const file of walkFiles(abs)) add(file);
     } else {
       add(abs);
     }

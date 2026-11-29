@@ -3,26 +3,32 @@
  */
 import { existsSync, statSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
-import { CONFIG_PATH } from "../constants/paths.ts";
+import {
+  AGENT_TOOL_NAMES,
+  AGENT_TOOLS,
+  HOOK_BLOCK_EXIT,
+  isAgentToolName,
+  type AgentToolName,
+} from "../constants/ecosystem.ts";
 import { EXIT } from "../constants/exit.ts";
+import { CONFIG_PATH } from "../constants/paths.ts";
 import { formatTidy, runTidy, type TidyResult } from "../run-tidy.ts";
 import { openProject } from "./open-project.ts";
 
-/** 훅을 설치하는 에이전트 도구. 결과를 돌려주는 방식이 도구마다 다르다 */
-const HOOK_TOOLS = new Set(["claude", "codex", "antigravity"]);
-
-/** Claude Code·Codex 의 PostToolUse 는 종료 코드 2 의 stderr 를 에이전트에게 보여 준다 */
-const HOOK_BLOCK = 2;
-
 interface Args {
   all: boolean;
-  hook: string | null;
+  hook: AgentToolName | null;
   files: string[];
 }
 
 const fail = (message: string): never => {
   console.error(`[specthread] ${message}`);
   process.exit(EXIT.FAILURE);
+};
+
+const parseHook = (name: string | undefined): AgentToolName => {
+  if (name !== undefined && isAgentToolName(name)) return name;
+  return fail(`--hook 은 ${AGENT_TOOL_NAMES.join(", ")} 중 하나다`);
 };
 
 const parseArgs = (argv: string[]): Args => {
@@ -34,17 +40,13 @@ const parseArgs = (argv: string[]): Args => {
     if (arg === "--all") {
       args.all = true;
     } else if (arg === "--hook") {
-      args.hook = argv[i + 1] ?? fail("--hook 뒤에 도구 이름이 필요하다");
+      args.hook = parseHook(argv[i + 1]);
       i++;
     } else if (arg.startsWith("-")) {
       fail(`알 수 없는 옵션 ${arg}`);
     } else {
       args.files.push(arg);
     }
-  }
-
-  if (args.hook !== null && !HOOK_TOOLS.has(args.hook)) {
-    fail(`--hook 은 ${[...HOOK_TOOLS].join(", ")} 중 하나다`);
   }
 
   return args;
@@ -72,29 +74,32 @@ const toRootPaths = (root: string, files: string[]): string[] | null => {
   return paths;
 };
 
-const reply = (result: TidyResult, hook: string | null): number => {
+/** 훅이 결과를 돌려줄 필드가 없는 도구인지. AGENTS.md 지시가 대신한다 */
+const repliesEmpty = (hook: AgentToolName | null): boolean =>
+  hook !== null && AGENT_TOOLS[hook].hookReply === "empty-json";
+
+const reply = (result: TidyResult, hook: AgentToolName | null): number => {
   const text = formatTidy(result);
 
-  if (hook === "antigravity") {
-    // 편집 후 훅이 결과를 돌려줄 필드가 없다. AGENTS.md 지시가 대신한다
+  if (hook === null) {
+    console.log(text);
+    return result.ok ? EXIT.OK : EXIT.FINDINGS;
+  }
+  if (repliesEmpty(hook)) {
     console.log("{}");
     return EXIT.OK;
   }
-  if (hook !== null && result.ok) return EXIT.OK;
-  if (hook !== null) {
-    console.error(text);
-    return HOOK_BLOCK;
-  }
+  if (result.ok) return EXIT.OK;
 
-  console.log(text);
-  return result.ok ? EXIT.OK : EXIT.FINDINGS;
+  console.error(text);
+  return HOOK_BLOCK_EXIT;
 };
 
 const args = parseArgs(process.argv.slice(3));
 const { root, config } = openProject();
 
 if (config.tidy.length === 0) {
-  if (args.hook === "antigravity") {
+  if (repliesEmpty(args.hook)) {
     console.log("{}");
   } else if (args.hook === null) {
     const guide = `${CONFIG_PATH} 의 tidy 에 저장소의 린터·포매터 실행 명령을 적는다`;

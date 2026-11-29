@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
@@ -49,11 +50,15 @@ test(
   '--force 는 패키지 파일만 갱신하고 사용자 파일은 그대로 둔다',
   withProject((p) => {
     const user = [CONFIG_PATH, PROJECT_PATH, PENDING_PATH];
-    for (const path of [...user, RULES_PATH]) p.write(path, `손으로 고침 ${path}\n`);
+    for (const path of [...user, RULES_PATH]) {
+      p.write(path, `손으로 고침 ${path}\n`);
+    }
 
     const r = cli(p.root, 'init', '--force');
 
-    for (const path of user) assert.equal(p.read(path), `손으로 고침 ${path}\n`);
+    for (const path of user) {
+      assert.equal(p.read(path), `손으로 고침 ${path}\n`);
+    }
     assert.notEqual(p.read(RULES_PATH), `손으로 고침 ${RULES_PATH}\n`);
     assert.match(r.stdout, /사용자 파일\. 건너뜀/);
   }),
@@ -178,3 +183,20 @@ test(
     assert.match(prompt, /^ {3}- docs\/$/m);
   }),
 );
+
+test('--tools 는 도구마다 지시 파일과 스킬을 설치하고, 모르는 도구는 알리고 건너뛴다', () => {
+  const root = mkdtempSync(join(tmpdir(), 'specthread-tools-'));
+  try {
+    const r = cli(root, 'init', '--tools', 'codex,cursor');
+    assert.equal(r.status, 0);
+    assert.ok(r.stdout.includes('--tools cursor: 지원하지 않는 도구'));
+    assert.equal(existsSync(join(root, 'CLAUDE.md')), false);
+    assert.equal(existsSync(join(root, '.claude')), false);
+
+    cli(root, 'init', '--tools', 'claude');
+    assert.equal(readFileSync(join(root, 'CLAUDE.md'), 'utf8'), '@AGENTS.md\n');
+    assert.ok(existsSync(join(root, '.claude/skills/plan-run/SKILL.md')));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

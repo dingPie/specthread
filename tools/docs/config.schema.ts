@@ -4,6 +4,10 @@
  * 파싱과 검증은 `config-loader.ts` 가 한다. 규약 파일의 위치는 설정이 아니라
  * `constants/paths.ts` 가 갖는다.
  */
+import {
+  CODE_EXTENSIONS,
+  MARKABLE_EXTENSIONS,
+} from "./constants/ecosystem.ts";
 import type { RuleGroup } from "./constants/rules.ts";
 
 // ---------------------------------------------------------------------------
@@ -150,42 +154,10 @@ export interface SpecthreadConfig {
 // 기본값
 // ---------------------------------------------------------------------------
 
+/** 언어 확장자와 마커를 넣을 수 있는 형식을 합친 값. 코드 판정은 이 값이 아니라 `CODE_EXTENSIONS` 를 본다 */
 export const DEFAULT_FILE_KINDS: FileKindsConfig = {
   doc: [".md"],
-  source: [
-    ".js",
-    ".jsx",
-    ".mjs",
-    ".ts",
-    ".tsx",
-    ".mts",
-    ".py",
-    ".java",
-    ".kt",
-    ".c",
-    ".h",
-    ".cpp",
-    ".cs",
-    ".go",
-    ".rs",
-    ".swift",
-    ".php",
-    ".rb",
-    ".dart",
-    ".lua",
-    ".sh",
-    ".json",
-    ".jsonc",
-    ".yaml",
-    ".yml",
-    ".toml",
-    ".xml",
-    ".html",
-    ".css",
-    ".scss",
-    ".sql",
-    ".graphql",
-  ],
+  source: [...CODE_EXTENSIONS, ...MARKABLE_EXTENSIONS],
 };
 
 export const DEFAULT_CONFIG: SpecthreadConfig = {

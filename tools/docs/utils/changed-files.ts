@@ -5,24 +5,10 @@
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import {
-  existsSync,
-  readdirSync,
-  readFileSync,
-  realpathSync,
-  statSync,
-} from "node:fs";
-import { join, relative, resolve, sep } from "node:path";
-
-/** git 저장소가 아닌 곳에서 디렉터리를 읽을 때 건너뛰는 폴더 */
-const SKIP_DIRS = new Set([
-  "node_modules",
-  "dist",
-  "build",
-  "target",
-  "vendor",
-  "coverage",
-]);
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { relative, resolve, sep } from "node:path";
+import { BUILD_OUTPUT_DIRS } from "../constants/ecosystem.ts";
+import { walkFiles } from "./walk.ts";
 
 /** git 명령의 출력. git 이 없거나 저장소가 아니면 null */
 const git = (root: string, args: string[]): string | null => {
@@ -36,31 +22,15 @@ const splitNul = (out: string): string[] =>
 
 const toPosix = (path: string): string => path.split(sep).join("/");
 
-const walk = (root: string, dir: string): string[] => {
-  const files: string[] = [];
-
-  for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
-    const rel = dir === "" ? entry.name : `${dir}/${entry.name}`;
-    const skip = entry.name.startsWith(".") || SKIP_DIRS.has(entry.name);
-
-    if (entry.isDirectory() && !skip) {
-      files.push(...walk(root, rel));
-    }
-    if (entry.isFile()) {
-      files.push(rel);
-    }
-  }
-
-  return files;
-};
-
 /**
  * 저장소의 파일. git 저장소면 추적 중이거나 무시되지 않은 파일, 아니면 디렉터리를 읽는다.
  */
 export const repoFiles = (root: string): string[] => {
   const out = git(root, ["ls-files", "-co", "--exclude-standard", "-z"]);
-  if (out === null) return walk(root, "");
-  return splitNul(out);
+  if (out !== null) return splitNul(out);
+
+  const files = walkFiles(root, BUILD_OUTPUT_DIRS);
+  return files.map((abs) => toPosix(relative(root, abs)));
 };
 
 /** porcelain 항목에서 경로만. 이름 바꾼 항목은 다음 칸의 원래 경로를 건너뛴다 */

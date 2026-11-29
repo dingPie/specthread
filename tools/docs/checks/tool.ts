@@ -6,7 +6,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import type { TidyEntry } from "../config.schema.ts";
-import { CODE_EXTENSIONS } from "../constants/code.ts";
+import { CODE_EXTENSIONS } from "../constants/ecosystem.ts";
 import { CONFIG_PATH, LOCAL_CONFIG_PATH } from "../constants/paths.ts";
 import { RULE } from "../constants/rules.ts";
 import type { DocIndex, Finding } from "../types.ts";
@@ -19,7 +19,7 @@ const codeExtensions = (root: string): string[] => {
 
   for (const file of repoFiles(root)) {
     const ext = extname(file);
-    if (CODE_EXTENSIONS.has(ext)) {
+    if (CODE_EXTENSIONS.includes(ext)) {
       found.add(ext);
     }
   }

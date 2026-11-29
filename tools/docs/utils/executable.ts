@@ -5,9 +5,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
-
-const PACKAGE_MANAGERS = new Set(["npm", "pnpm", "yarn", "bun"]);
-const LOCAL_RUNNERS = new Set(["npx", "pnpx", "bunx"]);
+import { LOCAL_RUNNERS, PACKAGE_MANAGERS } from "../constants/ecosystem.ts";
 
 /** 실행 파일 이름에 붙여 볼 확장자. Windows 는 PATHEXT 를 쓴다 */
 const pathExtensions = (): string[] => {
@@ -92,10 +90,10 @@ export const missingExecutable = (
   if (!localBin(root, first) && !onPath(first)) {
     return first;
   }
-  if (PACKAGE_MANAGERS.has(first)) {
+  if (PACKAGE_MANAGERS.includes(first)) {
     return missingPackageTarget(root, tokens);
   }
-  if (LOCAL_RUNNERS.has(first)) {
+  if (LOCAL_RUNNERS.includes(first)) {
     const target = firstOperand(tokens.slice(1));
     const found =
       target === undefined || localBin(root, target) || onPath(target);

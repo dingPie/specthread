@@ -1,0 +1,131 @@
+/**
+ * 외부 도구와 생태계에 대한 사실. 모든 프로젝트에서 같고, 지원 범위가 넓어지면 항목이 늘어난다.
+ *
+ * 프로젝트마다 달라야 하는 값은 config 에, specthread 가 정한 약속은 constants 의 다른 파일에 둔다.
+ */
+
+// ---------------------------------------------------------------------------
+// 에이전트 도구
+// ---------------------------------------------------------------------------
+
+/**
+ * 편집 후 훅이 결과를 에이전트에게 돌려주는 방식.
+ * - stderr-exit2: 실패를 stderr 와 종료 코드 `HOOK_BLOCK_EXIT` 로 돌려준다
+ * - empty-json: 돌려줄 필드가 없다. `{}` 만 출력한다
+ */
+export type HookReply = "stderr-exit2" | "empty-json";
+
+/** Claude Code·Codex 의 PostToolUse 가 stderr 를 에이전트에게 보여 주는 종료 코드 */
+export const HOOK_BLOCK_EXIT = 2;
+
+/** 도구가 AGENTS.md 대신 읽는 지시 파일. 이 파일에 AGENTS.md 를 불러오는 줄을 넣는다 */
+export interface InstructionFile {
+  path: string;
+  importLine: string;
+}
+
+export interface AgentTool {
+  hookReply: HookReply;
+  /** 스킬 설치 폴더. 없으면 스킬을 설치하지 않는다 */
+  skillsDir?: string;
+  /** 없으면 AGENTS.md 를 직접 읽는다 */
+  instructionFile?: InstructionFile;
+}
+
+export type AgentToolName = "claude" | "codex" | "antigravity";
+
+/** 지원하는 에이전트 도구. `init --tools` 와 `tidy --hook` 이 이 목록을 함께 쓴다 */
+export const AGENT_TOOLS: Record<AgentToolName, AgentTool> = {
+  claude: {
+    hookReply: "stderr-exit2",
+    skillsDir: ".claude/skills",
+    instructionFile: { path: "CLAUDE.md", importLine: "@AGENTS.md" },
+  },
+  codex: { hookReply: "stderr-exit2" },
+  antigravity: { hookReply: "empty-json" },
+};
+
+export const AGENT_TOOL_NAMES = Object.keys(AGENT_TOOLS) as AgentToolName[];
+
+export const isAgentToolName = (name: string): name is AgentToolName =>
+  Object.hasOwn(AGENT_TOOLS, name);
+
+// ---------------------------------------------------------------------------
+// 확장자
+// ---------------------------------------------------------------------------
+
+/** 프로그래밍 언어 확장자. 저장소에 코드가 있는지 판단한다 */
+export const CODE_EXTENSIONS: readonly string[] = [
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".cts",
+  ".vue",
+  ".svelte",
+  ".py",
+  ".java",
+  ".kt",
+  ".kts",
+  ".scala",
+  ".c",
+  ".h",
+  ".cpp",
+  ".hpp",
+  ".cs",
+  ".go",
+  ".rs",
+  ".swift",
+  ".php",
+  ".rb",
+  ".dart",
+  ".lua",
+];
+
+/** 코드는 아니지만 마커를 넣을 수 있는 형식. 코드 판정에는 쓰지 않는다 */
+export const MARKABLE_EXTENSIONS: readonly string[] = [
+  ".sh",
+  ".json",
+  ".jsonc",
+  ".yaml",
+  ".yml",
+  ".toml",
+  ".xml",
+  ".html",
+  ".css",
+  ".scss",
+  ".sql",
+  ".graphql",
+];
+
+/** 주석을 쓸 수 없는 형식. 마커를 `"_pending"` 키로 적는다 */
+export const UNCOMMENTABLE_EXTENSIONS: readonly string[] = [".json"];
+
+// ---------------------------------------------------------------------------
+// 폴더
+// ---------------------------------------------------------------------------
+
+/** 폴더를 읽을 때 항상 건너뛰는 폴더. 숨김 항목(`.` 으로 시작)도 건너뛴다 */
+export const SKIP_DIRS: readonly string[] = ["node_modules"];
+
+/** 코드 판정에서 더 건너뛰는 빌드 결과물·의존성 폴더. git 저장소가 아닐 때만 쓴다 */
+export const BUILD_OUTPUT_DIRS: readonly string[] = [
+  "dist",
+  "build",
+  "target",
+  "vendor",
+  "coverage",
+];
+
+// ---------------------------------------------------------------------------
+// 패키지 매니저
+// ---------------------------------------------------------------------------
+
+/** 하위 명령의 대상(`run` 의 script, `exec` 의 실행 파일)을 확인할 패키지 매니저 */
+export const PACKAGE_MANAGERS: readonly string[] = ["npm", "pnpm", "yarn", "bun"];
+
+/** 로컬에 설치된 실행 파일을 실행하는 명령 */
+export const LOCAL_RUNNERS: readonly string[] = ["npx", "pnpx", "bunx"];
