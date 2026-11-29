@@ -62,7 +62,9 @@ export const invertByTarget = (pending: IndexedFile): Map<string, Item[]> => {
       byTarget.set(target, list);
     }
   }
-  for (const list of byTarget.values()) list.sort((a, b) => a.slug.localeCompare(b.slug));
+  for (const list of byTarget.values()) {
+    list.sort((a, b) => a.slug.localeCompare(b.slug));
+  }
   return byTarget;
 };
 

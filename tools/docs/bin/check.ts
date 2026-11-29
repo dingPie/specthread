@@ -46,7 +46,9 @@ for (const f of index.files.values()) {
 }
 
 let ignoredLines = 0;
-for (const f of index.files.values()) ignoredLines += f.ignored.size;
+for (const f of index.files.values()) {
+  ignoredLines += f.ignored.size;
+}
 
 const summary = {
   title: '색인',

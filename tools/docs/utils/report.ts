@@ -26,7 +26,9 @@ export const report = (
   summary: { title: string; lines: string[] },
 ): number => {
   console.log(`${BOLD}${summary.title}${RESET}`);
-  for (const line of summary.lines) console.log(`  ${line}`);
+  for (const line of summary.lines) {
+    console.log(`  ${line}`);
+  }
 
   if (findings.length === 0) {
     console.log(`\n${BOLD}지적 없음${RESET}`);
@@ -43,20 +45,24 @@ export const report = (
   console.log(`\n${BOLD}지적 ${findings.length} 건${RESET}`);
   for (const [file, list] of [...byFile.entries()].sort()) {
     console.log(`\n  ${file}`);
-    for (const f of list.sort((a, b) => a.line - b.line))
+    for (const f of list.sort((a, b) => a.line - b.line)) {
       console.log(
         `    ${String(f.line).padStart(5)}  ${DIM}${f.rule}${RESET}  ${f.message}`,
       );
+    }
   }
 
   const byRule = new Map<RuleId, number>();
-  for (const f of findings) byRule.set(f.rule, (byRule.get(f.rule) ?? 0) + 1);
+  for (const f of findings) {
+    byRule.set(f.rule, (byRule.get(f.rule) ?? 0) + 1);
+  }
   const width = Math.max(...[...byRule.keys()].map((rule) => rule.length));
   console.log(`\n${BOLD}규칙별${RESET}`);
-  for (const [rule, n] of [...byRule.entries()].sort((a, b) => b[1] - a[1]))
+  for (const [rule, n] of [...byRule.entries()].sort((a, b) => b[1] - a[1])) {
     console.log(
       `  ${String(n).padStart(5)}  ${rule.padEnd(width)}  → ${FIX[rule]}`,
     );
+  }
 
   return EXIT.FINDINGS;
 };

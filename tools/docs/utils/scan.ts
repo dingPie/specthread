@@ -16,8 +16,12 @@ import type { FileKindsConfig, SpecthreadConfig } from "../config.schema.ts";
 /** config.fileKinds 에서 확장자 → kind 역매핑을 만든다 */
 export const buildExtMap = (kinds: FileKindsConfig): Map<string, FileKind> => {
   const map = new Map<string, FileKind>();
-  for (const ext of kinds.doc) map.set(ext.toLowerCase(), "doc");
-  for (const ext of kinds.source) map.set(ext.toLowerCase(), "source");
+  for (const ext of kinds.doc) {
+    map.set(ext.toLowerCase(), "doc");
+  }
+  for (const ext of kinds.source) {
+    map.set(ext.toLowerCase(), "source");
+  }
   return map;
 };
 
@@ -60,7 +64,9 @@ const collectTargets = (
     const abs = join(root, entry);
     if (!existsSync(abs)) continue;
     if (statSync(abs).isDirectory()) {
-      for (const file of walkFiles(abs)) add(file);
+      for (const file of walkFiles(abs)) {
+        add(file);
+      }
     } else {
       add(abs);
     }

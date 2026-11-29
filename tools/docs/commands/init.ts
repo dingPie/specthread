@@ -264,8 +264,9 @@ export const init = (args: string[]): void => {
     [PROJECT_PATH, "user"],
     [PENDING_PATH, "user"],
   ];
-  for (const [dest, owner] of docs)
+  for (const [dest, owner] of docs) {
     put({ src: join(scaffold, basename(dest)), dest, owner });
+  }
 
   for (const file of ["spec.md", "plan.md"]) {
     put({

@@ -62,7 +62,9 @@ export const codeSpanMask = (line: string): boolean[] => {
     if (line[i] !== "`") continue;
     if (open < 0) open = i;
     else {
-      for (let j = open; j <= i; j++) mask[j] = true;
+      for (let j = open; j <= i; j++) {
+        mask[j] = true;
+      }
       open = -1;
     }
   }
@@ -120,11 +122,13 @@ export const parseMarkers = (
   const isUncommentable = UNCOMMENTABLE_EXTENSIONS.includes(ext);
   const out: Marker[] = [];
   const scan = (line: string, i: number) => {
-    for (const m of line.matchAll(MARKER))
+    for (const m of line.matchAll(MARKER)) {
       out.push({ kind: m[1], slug: m[2], line: i + 1 });
+    }
     if (isUncommentable) {
-      for (const m of line.matchAll(PENDING_JSON))
+      for (const m of line.matchAll(PENDING_JSON)) {
         out.push({ kind: m[1], slug: m[2], line: i + 1 });
+      }
     }
   };
   if (kind === "doc") eachContentLine(lines, scan);

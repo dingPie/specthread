@@ -87,7 +87,9 @@ for (const path of changed) {
 }
 if (skipped.length > 0) {
   console.log(`\n꼬리 절 순서가 어긋나 건너뜀 - ${skipped.length} 건 (${RULE.HEADING.TAIL_ORDER})`);
-  for (const path of skipped) console.log(`  ${path}`);
+  for (const path of skipped) {
+    console.log(`  ${path}`);
+  }
   console.log(`  → ${FIX[RULE.HEADING.TAIL_ORDER]}`);
 }
 if (!write && changed.length > 0) {
