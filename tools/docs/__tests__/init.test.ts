@@ -108,7 +108,7 @@ test(
     const r = cli(p.root, 'init');
     assert.equal(p.read('.claude/skills/plan-open.md'), '옛 스킬\n');
     assert.match(r.stdout, /이전 버전에서 올린 프로젝트로 보인다/);
-    assert.match(r.stdout, /npx specthread init --force/);
+    assert.match(r.stdout, /npx specthread update/);
     assert.ok(existsSync(join(p.root, '.claude/skills/plan-open/SKILL.md')));
 
     const prompt = promptOf(cli(p.root, 'init', '--force').stdout);
@@ -133,7 +133,7 @@ test(
     const r = cli(p.root, 'init');
     assert.equal(p.read('.claude/skills/gen/SKILL.md'), '옛 gen 스킬\n');
     assert.match(r.stdout, /이전 버전에서 올린 프로젝트로 보인다/);
-    assert.match(r.stdout, /npx specthread init --force/);
+    assert.match(r.stdout, /npx specthread update/);
 
     const prompt = promptOf(cli(p.root, 'init', '--force').stdout);
     assert.match(prompt, /^1\. 아래 스킬은 패키지에서 제거됐어/m);
@@ -339,7 +339,7 @@ test('claude 와 codex 를 함께 쓰면 .agents/skills 에 원본을 두고, .c
     assert.equal(lstatSync(claudeSkill).isDirectory(), true);
 
     const kept = cli(root, 'init', '--tools', 'claude,codex');
-    assert.ok(kept.stdout.includes('.claude/skills/plan-run 실제 폴더. init --force 로 링크로 바꾼다'));
+    assert.ok(kept.stdout.includes('.claude/skills/plan-run 실제 폴더. specthread update 로 링크로 바꾼다'));
     assert.ok(existsSync(join(root, '.agents/skills/plan-run/SKILL.md')));
 
     const replaced = cli(root, 'init', '--force', '--tools', 'claude,codex');

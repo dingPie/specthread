@@ -1,5 +1,5 @@
 /**
- * `init --force` 가 마지막에 출력하는 업데이트 프롬프트.
+ * `update`(`init --force`) 가 마지막에 출력하는 업데이트 프롬프트.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";

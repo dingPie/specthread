@@ -3,6 +3,7 @@ import { basename, join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readConfig } from "../config-loader.ts";
 import { DEFAULT_CONFIG } from "../config.schema.ts";
+import { EXIT } from "../constants/exit.ts";
 import {
   CONFIG_PATH,
   LOCAL_CONFIG_PATH,
@@ -39,20 +40,27 @@ import {
   type UpgradeContext,
 } from "./upgrade/index.ts";
 import { isLegacyAgents } from "./upgrade/v0.2.ts";
+import { readJsonObject } from "../utils/fs.ts";
+import { findRoot } from "../utils/root.ts";
 
-const scaffoldDir = (): string => {
-  const thisFile = dirname(fileURLToPath(import.meta.url));
-  // dist/commands, dist, tools/docs/commands (소스에서 실행) 순
+/** 패키지 루트. scaffold 폴더가 있는 곳을 dist/commands, dist, tools/docs/commands (소스에서 실행) 순으로 찾는다 */
+const packageRoot = (): string => {
+  const thisFile = fileURLToPath(import.meta.url);
+  const thisDir = dirname(thisFile);
   const candidates = [
-    join(thisFile, "..", "..", "scaffold"),
-    join(thisFile, "..", "scaffold"),
-    join(thisFile, "..", "..", "..", "scaffold"),
+    join(thisDir, "..", ".."),
+    join(thisDir, ".."),
+    join(thisDir, "..", "..", ".."),
   ];
+
   for (const dir of candidates) {
-    if (existsSync(dir)) return dir;
+    const scaffold = join(dir, "scaffold");
+    if (existsSync(scaffold)) return dir;
   }
   throw new Error("scaffold 디렉터리를 찾을 수 없다");
 };
+
+const scaffoldDir = (): string => join(packageRoot(), "scaffold");
 
 type WriteStatus = "created" | "overwritten" | "unchanged" | "skipped" | "kept";
 
@@ -267,7 +275,7 @@ const LINK_LABEL: Record<Exclude<LinkStatus, "copy">, string> = {
   linked: "링크 생성",
   unchanged: "링크 변경 없음",
   replaced: "실제 폴더를 링크로 바꿈",
-  "needs-force": "실제 폴더. init --force 로 링크로 바꾼다",
+  "needs-force": "실제 폴더. specthread update 로 링크로 바꾼다",
   "has-extra": "SKILL.md 외 파일이 있어 실제 폴더로 둠",
   foreign: "다른 곳을 가리키는 링크나 파일. 건너뜀",
 };
@@ -319,13 +327,19 @@ const STATUS_LABEL = {
   kept: "사용자 파일. 건너뜀",
 } as const;
 
-export const init = (args: string[]): void => {
-  const cwd = process.cwd();
-  const scaffold = scaffoldDir();
-  const force = args.includes("--force");
+/** init 과 update 가 함께 쓰는 설치 과정의 입력 */
+interface InstallInput {
+  cwd: string;
+  args: string[];
+  /** 패키지 파일을 새 버전으로 덮어쓰고 업데이트 프롬프트를 출력한다 */
+  force: boolean;
+  /** 출력 첫 줄 */
+  title: string;
+}
 
-  if (force) console.log("specthread init --force\n");
-  else console.log("specthread init\n");
+const install = ({ cwd, args, force, title }: InstallInput): void => {
+  const scaffold = scaffoldDir();
+  console.log(`${title}\n`);
 
   const { config: current } = readConfig(cwd);
   const recorded = current.agentTools;
@@ -419,7 +433,7 @@ export const init = (args: string[]): void => {
 
   if (force) {
     console.log(
-      `\n--force 는 패키지 파일만 갱신한다. ${CONFIG_PATH}, ${PROJECT_PATH}, ${PENDING_PATH} 는 그대로 둔다.`,
+      `\n패키지 파일만 갱신한다. ${CONFIG_PATH}, ${PROJECT_PATH}, ${PENDING_PATH} 는 그대로 둔다.`,
     );
     console.log(`\n${PROMPT_START}`);
     console.log(renderUpgradePrompt(ctx));
@@ -436,9 +450,62 @@ export const init = (args: string[]): void => {
   // 방금 만든 설정에서 나온 단계는 이전 버전의 흔적이 아니다
   if (configStatus !== "created" && versionSteps(ctx).length > 0) {
     console.log(
-      "\n이전 버전에서 올린 프로젝트로 보인다. `npx specthread init --force` 로 패키지 파일을 갱신하면 남은 정리를 위한 프롬프트를 출력한다.",
+      "\n이전 버전에서 올린 프로젝트로 보인다. `npx specthread update` 로 패키지 파일을 갱신하면 남은 정리를 위한 프롬프트를 출력한다.",
     );
   }
 
   console.log("\n완료. npx specthread check 로 문서 정합성을 확인할 수 있다.");
+};
+
+export const init = (args: string[]): void => {
+  const force = args.includes("--force");
+  const title = force ? "specthread init --force" : "specthread init";
+  install({ cwd: process.cwd(), args, force, title });
+};
+
+/** package.json 의 name 이 specthread 일 때 그 version. 아니면 null */
+const ownVersion = (manifest: Record<string, unknown>): string | null => {
+  if (manifest.name !== "specthread") return null;
+  return typeof manifest.version === "string" ? manifest.version : null;
+};
+
+/** 실행 중인 패키지 버전. 찾지 못하면 null */
+const packageVersion = (): string | null => {
+  const manifestPath = join(packageRoot(), "package.json");
+  const manifest = readJsonObject(manifestPath);
+  if (manifest === null) return null;
+
+  return ownVersion(manifest);
+};
+
+/** 현재 폴더에 프로젝트가 없을 때의 안내. 상위 폴더에 프로젝트가 있으면 그 루트를 알려 준다 */
+const notProjectMessage = (cwd: string): string => {
+  const missing = `현재 폴더에 ${CONFIG_PATH} 가 없다.`;
+  const parentDir = dirname(cwd);
+  const parentRoot = findRoot(parentDir);
+
+  if (parentRoot === null) return `${missing} 먼저 specthread init 을 실행한다`;
+  return `${missing} 프로젝트 루트 ${parentRoot} 에서 실행한다`;
+};
+
+/** update 는 도구를 인자로 받지 않는다. 설정의 agentTools 가 갱신할 도구를 정한다 */
+const TOOLS_GUIDE = `update 는 --tools 를 받지 않는다. ${CONFIG_PATH} 의 agentTools 를 고친 뒤 update 하거나, init --tools 로 설치한다`;
+
+/** 패키지 파일을 새 버전으로 갱신한다. init --force 와 같지만 현재 폴더에 프로젝트가 있어야 한다 */
+export const update = (args: string[]): void => {
+  if (args.includes("--tools")) {
+    console.error(`[specthread] ${TOOLS_GUIDE}`);
+    process.exit(EXIT.FAILURE);
+  }
+
+  const cwd = process.cwd();
+  const configPath = join(cwd, CONFIG_PATH);
+  if (!existsSync(configPath)) {
+    console.error(`[specthread] ${notProjectMessage(cwd)}`);
+    process.exit(EXIT.FAILURE);
+  }
+
+  const version = packageVersion();
+  const basis = version === null ? "" : ` (${version} 기준으로 갱신)`;
+  install({ cwd, args: [], force: true, title: `specthread update${basis}` });
 };

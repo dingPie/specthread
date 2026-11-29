@@ -1,7 +1,7 @@
 /**
  * 0.5 에서 바뀐 것: 세 도구의 Stop 훅, Codex·Antigravity 스킬과 Claude 스킬 링크, 설정의 `agentTools`.
  *
- * 훅과 스킬은 `init --force` 가 직접 바꾼다. 사람이 정할 것은 설정에 남길 도구다.
+ * 훅과 스킬은 `update`(`init --force`) 가 직접 바꾼다. 사람이 정할 것은 설정에 남길 도구다.
  */
 import { AGENT_TOOL_NAMES } from "../../constants/ecosystem.ts";
 import { CONFIG_PATH } from "../../constants/paths.ts";

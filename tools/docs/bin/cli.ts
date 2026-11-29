@@ -12,7 +12,8 @@ const usage = `specthread - Spec-Driven Development (SDD) 도구
 commands:
   init [--tools <도구,...>]      프로젝트에 SDD 체계 초기화. 생략하면 설정의 agentTools,
                                  없으면 설치된 파일로 감지, 그것도 없으면 claude
-  init --force                   패키지 파일(rules·템플릿·스킬)을 새 버전으로 갱신하고
+  init --force                   update 와 같다. 현재 폴더에 프로젝트가 없으면 새로 만든다
+  update                         패키지 파일(rules·템플릿·스킬·훅)을 새 버전으로 갱신하고
                                  남은 정리를 위한 업데이트 프롬프트 출력
   check                          문서 정합성 검사 (${ALL_RULE_IDS.length}개 규칙)
   gen [--write]                  참조 절·목차·보류 사항 요약 생성
@@ -45,6 +46,9 @@ const run = async () => {
       break;
     case "init":
       await (await import("../commands/init.ts")).init(rest);
+      break;
+    case "update":
+      await (await import("../commands/init.ts")).update(rest);
       break;
     case "help":
     case "--help":

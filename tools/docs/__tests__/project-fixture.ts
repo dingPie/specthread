@@ -41,10 +41,10 @@ export const runCli = ({ cwd, args, input }: CliRun): RunResult => {
 export const cli = (cwd: string, ...args: string[]): RunResult => runCli({ cwd, args });
 
 /** 빈 임시 폴더에서 실행하고 지운다 */
-export const withTempDir = (fn: (dir: string) => void) => {
+export const withTempDir = (run: (dir: string) => void) => {
   const dir = mkdtempSync(join(tmpdir(), 'specthread-tmp-'));
   try {
-    fn(dir);
+    run(dir);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -79,6 +79,16 @@ export const makeProject = (): Project => {
     gen: () => cli(root, 'gen', '--write'),
     dispose: () => rmSync(root, { recursive: true, force: true }),
   };
+};
+
+/** init 을 마친 프로젝트에서 실행하고 지운다 */
+export const withProject = (run: (project: Project) => void) => {
+  const project = makeProject();
+  try {
+    run(project);
+  } finally {
+    project.dispose();
+  }
 };
 
 /** 목차·변경 이력을 갖춘 문서. body 는 `## 1. 개요` 아래에 들어간다 */

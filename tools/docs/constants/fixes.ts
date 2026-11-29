@@ -45,7 +45,7 @@ export const FIX: Record<RuleId, string> = {
   [RULE.SECTION_REF.AMBIGUOUS_DOC]: '경로가 들어간 앵커 링크로 바꾼다',
   [RULE.SECTION_REF.NO_DOC_NAME]: '문서 이름을 붙이거나 앵커 링크로 바꾼다',
 
-  [RULE.STYLE.RULE_UNDECLARED]: `npx specthread init --force 로 ${RULES_PATH} 를 새 버전으로 바꾼다. 직접 더한 규칙이면 해당 절에 검사 id 를 적는다`,
+  [RULE.STYLE.RULE_UNDECLARED]: `npx specthread update 로 ${RULES_PATH} 를 새 버전으로 바꾼다. 직접 더한 규칙이면 해당 절에 검사 id 를 적는다`,
 
   [RULE.TIMESTAMP.BODY_DATE]: '날짜를 변경 이력으로 옮긴다',
 
