@@ -3,6 +3,7 @@
  *
  * 프로젝트마다 달라야 하는 값은 config 에, specthread 가 정한 약속은 constants 의 다른 파일에 둔다.
  */
+import type { TidyEntry } from "../config.schema.ts";
 
 // ---------------------------------------------------------------------------
 // 에이전트 도구
@@ -163,3 +164,58 @@ export const PACKAGE_MANAGERS: readonly string[] = ["npm", "pnpm", "yarn", "bun"
 
 /** 로컬에 설치된 실행 파일을 실행하는 명령 */
 export const LOCAL_RUNNERS: readonly string[] = ["npx", "pnpx", "bunx"];
+
+export interface Lockfile {
+  file: string;
+  manager: string;
+}
+
+/** 패키지 매니저를 정하는 lockfile. 앞에 있는 것이 우선한다 */
+export const LOCKFILES: readonly Lockfile[] = [
+  { file: "pnpm-lock.yaml", manager: "pnpm" },
+  { file: "yarn.lock", manager: "yarn" },
+  { file: "bun.lock", manager: "bun" },
+  { file: "bun.lockb", manager: "bun" },
+  { file: "package-lock.json", manager: "npm" },
+];
+
+// ---------------------------------------------------------------------------
+// 저장소의 실행 진입점 (`tidy` 후보)
+// ---------------------------------------------------------------------------
+
+/** tidy 후보로 보는 script·target 이름. 포맷을 린트보다 먼저 실행한다 */
+export const FORMAT_TASKS: readonly string[] = ["format", "fmt"];
+export const LINT_TASKS: readonly string[] = ["lint"];
+
+export interface TaskFile {
+  file: string;
+  /** target 을 실행하는 명령 */
+  runner: string;
+}
+
+/** 이름으로 작업을 실행하는 파일. 그 안의 target·recipe 이름을 `tidy` 후보로 본다 */
+export const TASK_FILES: readonly TaskFile[] = [
+  { file: "Makefile", runner: "make" },
+  { file: "justfile", runner: "just" },
+];
+
+export interface Runner {
+  /** 감지하는 설정 파일. 하나라도 있으면 후보로 본다 */
+  configs: readonly string[];
+  entry: TidyEntry;
+}
+
+/**
+ * 여러 언어를 함께 실행하는 러너. 파일 목록을 끝에 붙여 받는 러너만 `changed` 를 둔다.
+ * lefthook 은 파일마다 `--file` 을 반복해야 해서 전체 검사만 쓴다.
+ */
+export const RUNNERS: readonly Runner[] = [
+  {
+    configs: [".pre-commit-config.yaml"],
+    entry: { all: "pre-commit run --all-files", changed: "pre-commit run --files" },
+  },
+  {
+    configs: ["lefthook.yml", "lefthook.yaml", ".lefthook.yml", ".lefthook.yaml"],
+    entry: { all: "lefthook run pre-commit --all-files" },
+  },
+];

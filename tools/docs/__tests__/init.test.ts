@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -261,5 +261,39 @@ test(
     const skill = p.read('.claude/skills/convention-check/SKILL.md');
     assert.ok(skill.includes('name: convention-check'));
     assert.ok(skill.includes('context: fork'));
+  }),
+);
+
+test('새 설정을 만들 때 tidy 후보가 하나면 값으로, 여럿이면 주석으로 넣는다', () => {
+  const root = mkdtempSync(join(tmpdir(), 'specthread-candidate-'));
+  try {
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ scripts: { lint: 'eslint .' } }));
+    const one = cli(root, 'init');
+    assert.ok(one.stdout.includes('tidy 후보: package.json scripts (npm run lint)'));
+    assert.ok(!one.stdout.includes('이전 버전에서 올린 프로젝트'));
+    assert.ok(readFileSync(join(root, CONFIG_PATH), 'utf8').includes('"tidy": [\n    { "all": "npm run lint" }'));
+
+    rmSync(join(root, CONFIG_PATH));
+    writeFileSync(join(root, '.pre-commit-config.yaml'), 'repos: []\n');
+    cli(root, 'init');
+    const text = readFileSync(join(root, CONFIG_PATH), 'utf8');
+    assert.ok(text.includes('// 후보: .pre-commit-config.yaml'));
+    assert.ok(text.includes('// 후보: package.json scripts'));
+    assert.equal(cli(root, 'check').stdout.includes('tool/unconfigured'), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test(
+  '코드가 있는데 tidy 가 없으면 업데이트 프롬프트가 찾은 후보를 주고 고르게 한다',
+  withProject((p) => {
+    assert.ok(!promptOf(cli(p.root, 'init', '--force').stdout).includes('`tidy` 가 없어'));
+
+    p.write('src/a.ts', 'export const a = 1;\n');
+    p.write('package.json', JSON.stringify({ scripts: { format: 'prettier -w .' } }));
+    const prompt = promptOf(cli(p.root, 'init', '--force').stdout);
+    assert.ok(prompt.includes('`tidy` 가 없어'));
+    assert.ok(prompt.includes('package.json scripts (npm run format)'));
   }),
 );

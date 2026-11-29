@@ -5,6 +5,7 @@
  * 한쪽만 고쳐도 아무 곳에서도 드러나지 않는다.
  */
 import type { SpecthreadConfig, TidyEntry } from "../config.schema.ts";
+import type { TidyCandidate } from "../tidy-detect.ts";
 
 /** 한 줄이 너무 길어지지 않게 확장자를 묶는다. 항목 추가 시 뒤쪽만 흐른다 */
 const wrapList = (items: string[], indent: string, width = 72): string => {
@@ -40,20 +41,45 @@ const tidyEntry = (entry: TidyEntry): string => {
   return `{ ${parts.join(", ")} }`;
 };
 
-/** 항목이 없으면 예시를 주석으로 둔다. 빈 배열을 값으로 쓰면 무엇을 적을지 알 수 없다 */
-const tidyBody = (entries: TidyEntry[]): string => {
-  if (entries.length === 0) {
-    return `  // "tidy": [
-  //   { "all": "pnpm format", "changed": "pnpm exec prettier --write --ignore-unknown" },
-  //   { "all": "pnpm lint" }
-  // ],`;
-  }
-
+const tidyValue = (entries: TidyEntry[]): string => {
   const lines = entries.map((entry) => `    ${tidyEntry(entry)}`);
   return `  "tidy": [\n${lines.join(",\n")}\n  ],`;
 };
 
-export const renderConfig = (c: SpecthreadConfig): string => `{
+/** 값 블록의 각 줄을 같은 들여쓰기의 주석으로 바꾼다 */
+const commentOut = (text: string): string => {
+  const lines = text.split("\n").map((line) => `  // ${line.slice(2)}`);
+  return lines.join("\n");
+};
+
+/** 감지한 후보가 여럿이면 하나를 고르도록 모두 주석으로 둔다 */
+const candidateComments = (candidates: TidyCandidate[]): string => {
+  const blocks = candidates.map(
+    (c) => `  // 후보: ${c.source}\n${commentOut(tidyValue(c.entries))}`,
+  );
+  
+  return `  // 저장소에서 찾은 후보가 여럿이다. 하나를 골라 주석을 푼다.\n${blocks.join("\n")}`;
+};
+
+/**
+ * 항목이 있으면 값으로, 후보만 있으면 후보를 주석으로, 둘 다 없으면 예시를 주석으로 둔다.
+ * 빈 배열을 값으로 쓰면 무엇을 적을지 알 수 없다.
+ */
+const tidyBody = (entries: TidyEntry[], candidates: TidyCandidate[]): string => {
+  if (entries.length > 0) return tidyValue(entries);
+  
+  if (candidates.length > 0) return candidateComments(candidates);
+
+  return `  // "tidy": [
+  //   { "all": "pnpm format", "changed": "pnpm exec prettier --write --ignore-unknown" },
+  //   { "all": "pnpm lint" }
+  // ],`;
+};
+
+export const renderConfig = (
+  c: SpecthreadConfig,
+  candidates: TidyCandidate[] = [],
+): string => `{
   // ── specthread 설정 ──────────────────────────────────────────────
   // 생략한 키는 기본값이 적용된다. 개인 설정은 config.local.jsonc (gitignore 대상).
 
@@ -97,7 +123,7 @@ ${Object.entries(c.path)
   // specthread tidy 가 차례로 실행한다. 저장소에 이미 있는 script·러너·도구 명령을 적는다.
   // all: 전체 검사 명령. changed: 변경 파일 경로를 뒤에 붙여 실행하는 명령 (선택).
   // changed 가 없으면 언제나 all 로 실행한다. extensions: changed 에 넘길 확장자 (선택).
-${tidyBody(c.tidy)}
+${tidyBody(c.tidy, candidates)}
 
   // ── 마커 체계 ────────────────────────────────────────────────────
   "markers": {

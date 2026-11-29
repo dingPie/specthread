@@ -26,6 +26,7 @@ import {
 } from "../constants/scaffold.ts";
 import { renderConfig } from "./config-template.ts";
 import { installTidyHook, type HookStatus } from "./hooks.ts";
+import { describeCandidate, tidyCandidates } from "../tidy-detect.ts";
 import {
   renderUpgradePrompt,
   versionSteps,
@@ -233,6 +234,22 @@ const parseTools = (args: string[]): AgentToolName[] => {
   return tools;
 };
 
+/**
+ * 새로 만드는 config.jsonc. 저장소에서 찾은 tidy 후보가 하나면 값으로, 여럿이면 주석으로 넣는다.
+ */
+const initialConfig = (cwd: string): string => {
+  const candidates = tidyCandidates(cwd);
+
+  for (const candidate of candidates) {
+    console.log(`  tidy 후보: ${describeCandidate(candidate)}`);
+  }
+  if (candidates.length === 1) {
+    return renderConfig({ ...DEFAULT_CONFIG, tidy: candidates[0].entries });
+  }
+
+  return renderConfig(DEFAULT_CONFIG, candidates);
+};
+
 const STATUS_LABEL = {
   created: "생성",
   overwritten: "덮어씀",
@@ -260,7 +277,7 @@ export const init = (args: string[]): void => {
 
   const configStatus = putFile({
     dest: join(cwd, CONFIG_PATH),
-    content: renderConfig(DEFAULT_CONFIG),
+    content: initialConfig(cwd),
     force,
     owner: "user",
   });
@@ -344,7 +361,8 @@ export const init = (args: string[]): void => {
     );
   }
   // 이전 버전의 흔적은 지우지 않는다. 사용자가 고쳤을 수 있어서 프롬프트로 확인을 맡긴다
-  if (versionSteps(ctx).length > 0) {
+  // 방금 만든 설정에서 나온 단계는 이전 버전의 흔적이 아니다
+  if (configStatus !== "created" && versionSteps(ctx).length > 0) {
     console.log(
       "\n이전 버전에서 올린 프로젝트로 보인다. `npx specthread init --force` 로 패키지 파일을 갱신하면 남은 정리를 위한 프롬프트를 출력한다.",
     );

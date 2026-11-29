@@ -4,28 +4,17 @@
  * 저장소 단위 검사라 파일 범위(skipCheck, 기본 제외)와 관계없다. 지적은 설정 파일에 단다.
  */
 import { existsSync, readFileSync } from "node:fs";
-import { extname, join } from "node:path";
+import { join } from "node:path";
 import type { TidyEntry } from "../config.schema.ts";
-import { CODE_EXTENSIONS } from "../constants/ecosystem.ts";
 import { CONFIG_PATH, LOCAL_CONFIG_PATH } from "../constants/paths.ts";
 import { RULE } from "../constants/rules.ts";
 import type { DocIndex, Finding } from "../types.ts";
-import { repoFiles } from "../utils/changed-files.ts";
+import {
+  codeExtensions,
+  describeCandidate,
+  tidyCandidates,
+} from "../tidy-detect.ts";
 import { missingExecutable } from "../utils/executable.ts";
-
-/** 저장소에 있는 코드 확장자 */
-const codeExtensions = (root: string): string[] => {
-  const found = new Set<string>();
-
-  for (const file of repoFiles(root)) {
-    const ext = extname(file);
-    if (CODE_EXTENSIONS.includes(ext)) {
-      found.add(ext);
-    }
-  }
-
-  return [...found].sort();
-};
 
 interface ConfigLine {
   file: string;
@@ -89,12 +78,11 @@ export const checkTools = (index: DocIndex): Finding[] => {
   const extensions = codeExtensions(root);
   if (extensions.length === 0) return [];
 
-  return [
-    {
-      file: CONFIG_PATH,
-      line: 1,
-      rule: RULE.TOOL.UNCONFIGURED,
-      message: `코드 파일이 있는데 tidy 명령이 없다 - ${extensions.join(", ")}`,
-    },
-  ];
+  const candidates = tidyCandidates(root).map(describeCandidate);
+  let message = `코드 파일이 있는데 tidy 명령이 없다 - ${extensions.join(", ")}`;
+  if (candidates.length > 0) {
+    message += `. 후보: ${candidates.join(" / ")}`;
+  }
+
+  return [{ file: CONFIG_PATH, line: 1, rule: RULE.TOOL.UNCONFIGURED, message }];
 };

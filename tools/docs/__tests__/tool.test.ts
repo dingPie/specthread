@@ -79,3 +79,13 @@ test('package.json script 와 로컬 실행 파일이 있으면 지적하지 않
     assert.deepEqual(toolFindings(p), []);
   });
 });
+
+test('tool/unconfigured 메시지에 저장소에서 찾은 tidy 후보를 보여 준다', () => {
+  withProject((p) => {
+    p.write('src/a.ts', '');
+    p.write('package.json', JSON.stringify({ scripts: { lint: 'eslint .' } }));
+
+    const [finding] = p.findings().filter((f) => f.rule === 'tool/unconfigured');
+    assert.ok(finding.message.includes('후보: package.json scripts (npm run lint)'));
+  });
+});
