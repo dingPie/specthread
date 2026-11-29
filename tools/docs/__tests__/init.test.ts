@@ -254,3 +254,12 @@ test('codex 와 antigravity 는 각자의 설정 파일과 모양으로 훅을 �
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test(
+  'claude 를 고르면 convention-check 스킬을 서브에이전트 실행 설정과 함께 설치한다',
+  withProject((p) => {
+    const skill = p.read('.claude/skills/convention-check/SKILL.md');
+    assert.ok(skill.includes('name: convention-check'));
+    assert.ok(skill.includes('context: fork'));
+  }),
+);

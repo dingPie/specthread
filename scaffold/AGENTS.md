@@ -17,6 +17,7 @@ Spec-Driven Development (SDD) 템플릿. 문서가 단일 진실 원천이고 �
 - **설정**: `config.jsonc` (프로젝트 공유) + `config.local.jsonc` (개인, gitignore 대상).
 - **도구**: `npx specthread check` 는 규칙 위반과 해결 방법을 출력하고, `npx specthread gen` 은 참조 절·보류 사항 뷰를 생성한다.
 - **코드 정리**: 코드 파일을 고친 뒤에는 매번 `npx specthread tidy` 를 실행하고, 실패하면 출력에 나온 위반을 고친다. 실행할 린터·포매터는 `config.jsonc` 의 `tidy` 가 정한다.
+- **컨벤션 검토**: 코드 작업을 마치기 전에 `convention-check` 스킬로 바뀐 코드가 지침 문서의 컨벤션을 지키는지 검토한다. 스킬을 쓸 수 없으면 지침 문서를 직접 읽고 대조한다.
 
 ## 2. SDD 작업 흐름
 

@@ -12,7 +12,12 @@ export const AGENTS_SECTION = {
 export const SCAFFOLD_SKILLS_DIR = "skills";
 
 /** 패키지가 설치하는 스킬 */
-export const SKILLS: readonly string[] = ["plan-open", "plan-run", "plan-close"];
+export const SKILLS: readonly string[] = [
+  "plan-open",
+  "plan-run",
+  "plan-close",
+  "convention-check",
+];
 
 /** 편집 후 훅이 실행하는 명령. 이미 설치되었는지는 `TIDY_HOOK_MARK` 로 본다 */
 export const tidyHookCommand = (tool: string): string =>
