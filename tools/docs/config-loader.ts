@@ -2,6 +2,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import type { SpecthreadConfig, SkipCheckEntry } from "./config.schema.ts";
 import { DEFAULT_CONFIG } from "./config.schema.ts";
+import { AGENT_TOOL_NAMES, isAgentToolName } from "./constants/ecosystem.ts";
 import { CONFIG_PATH, LOCAL_CONFIG_PATH } from "./constants/paths.ts";
 import { ALL_RULE_GROUPS } from "./constants/rules.ts";
 import { normalizeConfigPath } from "./utils/path-match.ts";
@@ -229,6 +230,16 @@ const tidyList: Check = (v) => {
   return messages.join("; ");
 };
 
+const agentToolList: Check = (v) => {
+  if (!isStringArray(v)) return "문자열 배열이어야 한다";
+
+  const unknownNames = v.filter((name) => !isAgentToolName(name));
+  if (unknownNames.length === 0) return null;
+
+  const known = AGENT_TOOL_NAMES.join(", ");
+  return `지원하지 않는 도구 ${unknownNames.join(", ")} (${known})`;
+};
+
 /** 키 하나의 모양. 값을 직접 보거나, 하위 키를 갖거나, 임의 키의 값을 본다 */
 interface Field {
   check?: Check;
@@ -237,6 +248,7 @@ interface Field {
 }
 
 const SCHEMA: Record<string, Field> = {
+  agentTools: { check: agentToolList },
   path: { anyKey: stringArray },
   fileKinds: {
     fields: { doc: { check: stringArray }, source: { check: stringArray } },

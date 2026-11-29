@@ -109,3 +109,14 @@ export const changedFiles = (root: string): string[] | null => {
 
   return files;
 };
+
+/**
+ * 훅 모드 건너뛰기 상태 파일. git 폴더 아래라 추적되지 않고 worktree 마다 따로 둔다.
+ * git 저장소가 아니면 null 이다.
+ */
+export const tidyStatePath = (root: string): string | null => {
+  const out = git(root, ["rev-parse", "--git-path", "specthread/tidy-state"]);
+  if (out === null) return null;
+
+  return resolve(root, out.trim());
+};

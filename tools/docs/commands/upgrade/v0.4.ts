@@ -1,7 +1,7 @@
 /**
  * 0.4 에서 바뀐 것: 코드 정리 명령 `tidy` 와 `tool/*` 검사, 편집 후 훅, convention-check 스킬.
  *
- * 훅과 스킬은 `init --force` 가 직접 설치한다. 사람이 정할 것은 `tidy` 명령이다.
+ * 훅과 스킬은 `update`(`init --force`) 가 직접 설치한다. 사람이 정할 것은 `tidy` 명령이다.
  */
 import { CONFIG_PATH } from "../../constants/paths.ts";
 import {

@@ -4,9 +4,15 @@
  * 진입점 (`bin/tidy.ts`) 과 테스트가 같은 경로로 실행하도록 분리해 둔다. 에이전트는 부르지 않는다.
  */
 import { spawnSync } from "node:child_process";
-import { extname } from "node:path";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, extname } from "node:path";
 import type { TidyEntry } from "./config.schema.ts";
-import { changedFiles, worktreeState } from "./utils/changed-files.ts";
+import {
+  changedFiles,
+  tidyStatePath,
+  worktreeState,
+} from "./utils/changed-files.ts";
 
 export interface TidyOptions {
   root: string;
@@ -120,6 +126,48 @@ export const runTidy = (options: TidyOptions): TidyResult => {
 
   const ok = steps.every((step) => step.status === 0);
   return { steps, skipped, ok };
+};
+
+/**
+ * 통과 상태의 키. 작업 트리와 명령이 모두 같아야 같은 상태다.
+ * 명령을 개인 설정(gitignore 대상)에서 바꾸면 작업 트리는 그대로라서 명령도 함께 본다.
+ */
+const passKey = (root: string, entries: TidyEntry[]): string | null => {
+  const state = worktreeState(root);
+  if (state === null) return null;
+
+  const commands = JSON.stringify(entries);
+  const hash = createHash("sha1");
+  hash.update(state);
+  hash.update(commands);
+
+  return hash.digest("hex");
+};
+
+/** 마지막으로 통과한 뒤 작업 트리와 명령이 바뀌지 않았는지. git 저장소가 아니면 false */
+export const unchangedSincePass = (
+  root: string,
+  entries: TidyEntry[],
+): boolean => {
+  const path = tidyStatePath(root);
+  if (path === null || !existsSync(path)) return false;
+
+  const key = passKey(root, entries);
+  if (key === null) return false;
+
+  const saved = readFileSync(path, "utf8");
+  return saved === key;
+};
+
+/** 지금 상태를 통과 상태로 남긴다. 포매터가 파일을 고친 뒤에 부른다 */
+export const recordPass = (root: string, entries: TidyEntry[]): void => {
+  const path = tidyStatePath(root);
+  const key = passKey(root, entries);
+  if (path === null || key === null) return;
+
+  const dir = dirname(path);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path, key, "utf8");
 };
 
 const stepLine = (step: StepResult): string => {

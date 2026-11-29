@@ -46,18 +46,20 @@ specthread/
 AGENTS.md          AI 도구 진입점
 CLAUDE.md          @AGENTS.md
 .claude/skills/    Claude Code 스킬
-.claude/settings.json   코드 수정 후 tidy 를 실행하는 훅
+.claude/settings.json   파일 수정 후와 응답 종료 시 tidy 를 실행하는 훅
 ```
 
-기존 `AGENTS.md`, `CLAUDE.md`, 훅 설정 파일이 있으면 specthread 내용만 추가합니다. `--tools codex` 는 `.codex/hooks.json`, `--tools antigravity` 는 `.agents/hooks.json` 에 훅을 추가합니다.
+기존 `AGENTS.md`, `CLAUDE.md`, 훅 설정 파일이 있으면 specthread 내용만 추가합니다. `--tools codex` 는 `.codex/hooks.json`, `--tools antigravity` 는 `.agents/hooks.json` 에 훅을 추가하고, 두 도구는 `.agents/skills/` 의 스킬을 읽습니다. Claude Code 와 함께 쓰면 스킬 원본은 `.agents/skills/` 에 두고 `.claude/skills/` 에는 원본을 가리키는 링크를 둡니다.
+
+고른 도구는 `config.jsonc` 의 `agentTools` 에 남고, `update` 는 이 도구들을 갱신합니다. 도구를 바꿀 때는 `agentTools` 를 고친 뒤 `update` 를 실행합니다.
 
 </details>
 
-새 버전으로 올릴 때는 패키지를 갱신하고 `init --force` 를 실행합니다. 규칙·템플릿·스킬이 새 버전으로 바뀌고, 남은 정리를 위한 프롬프트가 출력됩니다. 이 프롬프트를 AI 에게 그대로 전달하면 됩니다.
+새 버전으로 올릴 때는 패키지를 갱신하고 프로젝트 루트에서 `update` 를 실행합니다. 규칙·템플릿·스킬·훅이 새 버전으로 바뀌고, 남은 정리를 위한 프롬프트가 출력됩니다. 이 프롬프트를 AI 에게 그대로 전달하면 됩니다.
 
 ```bash
 npm install -D specthread@latest
-npx specthread init --force
+npx specthread update
 ```
 
 <br />
@@ -66,7 +68,7 @@ npx specthread init --force
 
 ```bash
 npx specthread init          # 프로젝트 초기화
-npx specthread init --force  # 새 버전으로 갱신
+npx specthread update        # 새 버전으로 갱신
 npx specthread check         # 문서 검사
 npx specthread gen           # 생성 결과 미리보기
 npx specthread gen --write   # 생성 결과 적용
@@ -77,7 +79,7 @@ npx specthread tidy --all    # 모든 항목을 전체 검사로 실행
 - `check`: 지적이 있으면 종료 코드 1, 설정을 읽지 못하면 2
 - `gen`: 목차, 참조 절, 보류 사항 목록 생성. `--write` 없이는 바뀔 파일 목록만 출력
 - `tidy`: `config.jsonc` 의 `tidy` 명령을 차례로 실행. 하나라도 실패하면 종료 코드 1
-- `init --force`: `config.jsonc`, `project.md`, `pending.md` 는 덮어쓰지 않음
+- `update`: 패키지 파일(규칙·템플릿·스킬·훅) 갱신. `config.jsonc`, `project.md`, `pending.md` 는 덮어쓰지 않음. 프로젝트 루트에서 실행. `init --force` 도 같은 동작
 
 규칙 전체와 규칙 ID 는 [`rules.md`](https://github.com/dingPie/specthread/blob/main/scaffold/rules.md) 에 있습니다. `init` 이 같은 파일을 `specthread/rules.md` 로 설치합니다.
 
@@ -104,7 +106,7 @@ AI:  작업 내용을 docs/spec/auth.md 에 반영,
      계획 문서 삭제, check 통과
 ```
 
-Claude Code 에서는 아래 스킬로 같은 흐름을 실행합니다. 스킬 없이 자연어로 요청해도 `AGENTS.md` 에 적힌 흐름대로 진행합니다.
+Claude Code, Codex, Antigravity 에서는 아래 스킬로 같은 흐름을 실행합니다. Codex 에서는 `$plan-open` 처럼 부릅니다. 스킬 없이 자연어로 요청해도 `AGENTS.md` 에 적힌 흐름대로 진행합니다.
 
 - `/plan-open`: 작업 계획 문서 작성·확정
 - `/plan-run`: 계획에 따른 구현과 기록
@@ -113,7 +115,7 @@ Claude Code 에서는 아래 스킬로 같은 흐름을 실행합니다. 스킬 
 
 검사와 생성은 스킬 없이 `npx specthread check`, `npx specthread gen --write` 로 실행합니다. check 는 규칙별로 해결 방법을 함께 출력합니다.
 
-Codex, Cursor, Copilot, Gemini 는 `AGENTS.md` 를 직접 읽습니다. `init --tools codex,antigravity` 처럼 쓰는 도구를 고르면 그 도구의 훅을 설치하고, `claude` 를 빼면 `CLAUDE.md` 와 Claude Code 스킬을 만들지 않습니다.
+Codex, Cursor, Copilot, Gemini 는 `AGENTS.md` 를 직접 읽습니다. `init --tools codex,antigravity` 처럼 쓰는 도구를 고르면 그 도구의 훅과 스킬을 설치하고, `claude` 를 빼면 `CLAUDE.md` 와 Claude Code 스킬을 만들지 않습니다.
 
 <br />
 
@@ -134,13 +136,13 @@ Codex, Cursor, Copilot, Gemini 는 `AGENTS.md` 를 직접 읽습니다. `init --
 
 `init` 은 `package.json` 의 `format`·`lint` script, `Makefile`·`justfile` target, pre-commit·lefthook 설정을 찾아 `tidy` 후보로 넣습니다. 코드 파일이 있는데 `tidy` 가 없으면 `check` 가 `tool/unconfigured` 로 지적하고, 이 검사를 쓰지 않으려면 `features.tools` 를 `false` 로 둡니다.
 
-AI 에이전트가 코드를 고칠 때마다 훅이 `npx specthread tidy --hook <도구>` 를 실행합니다.
+AI 에이전트가 파일을 고친 뒤(편집 후 훅)와 응답을 마칠 때(Stop 훅) `npx specthread tidy --hook <도구>` 를 실행합니다. 셸 명령으로 고친 파일은 Stop 훅이 확인하고, 실패하면 에이전트가 한 번 더 진행합니다. 마지막으로 통과한 뒤 바뀐 것이 없으면 다시 실행하지 않습니다.
 
 | 도구 | 훅 설정 파일 | 실패 결과 |
 | --- | --- | --- |
-| Claude Code | `.claude/settings.json` | 에이전트에게 전달 |
-| Codex | `.codex/hooks.json` | 에이전트에게 전달. `/hooks` 에서 훅 신뢰 필요 |
-| Antigravity | `.agents/hooks.json` | 전달하지 않음. `AGENTS.md` 안내로 대신 확인 |
+| Claude Code | `.claude/settings.json` | 편집 후와 응답 종료 시 에이전트에게 전달 |
+| Codex | `.codex/hooks.json` | 편집 후와 응답 종료 시 에이전트에게 전달. 프로젝트 신뢰와 `/hooks` 의 훅 신뢰 필요 |
+| Antigravity | `.agents/hooks.json` | 응답 종료 시 에이전트에게 전달 |
 
 린터가 검사하지 못하는 컨벤션은 `convention-check` 스킬이 지침 문서와 대조해 검토합니다. `/plan-run` 이 단계 끝에서 실행하고, 계획 없이 작업할 때는 `AGENTS.md` 안내에 따라 작업을 마치기 전에 실행합니다.
 
