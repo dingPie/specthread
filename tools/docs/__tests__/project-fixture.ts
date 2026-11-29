@@ -22,9 +22,32 @@ export interface RunResult {
   stderr: string;
 }
 
-export const cli = (cwd: string, ...args: string[]): RunResult => {
-  const r = spawnSync(process.execPath, ['--no-warnings', CLI, ...args], { cwd, encoding: 'utf8' });
-  return { status: r.status, stdout: r.stdout, stderr: r.stderr };
+export interface CliRun {
+  cwd: string;
+  args: string[];
+  /** stdin 으로 넘길 내용. 훅 입력을 흉내 낼 때 쓴다 */
+  input?: string;
+}
+
+/** 소스의 CLI 진입점을 node 로 실행한다 */
+export const runCli = ({ cwd, args, input }: CliRun): RunResult => {
+  const nodeArgs = ['--no-warnings', CLI, ...args];
+  const options = { cwd, input, encoding: 'utf8' as const };
+  const result = spawnSync(process.execPath, nodeArgs, options);
+
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+};
+
+export const cli = (cwd: string, ...args: string[]): RunResult => runCli({ cwd, args });
+
+/** 빈 임시 폴더에서 실행하고 지운다 */
+export const withTempDir = (fn: (dir: string) => void) => {
+  const dir = mkdtempSync(join(tmpdir(), 'specthread-tmp-'));
+  try {
+    fn(dir);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 };
 
 export interface Project {
