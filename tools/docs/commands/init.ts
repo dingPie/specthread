@@ -25,6 +25,7 @@ import {
   SKILLS,
 } from "../constants/scaffold.ts";
 import { renderConfig } from "./config-template.ts";
+import { installTidyHook, type HookStatus } from "./hooks.ts";
 import {
   renderUpgradePrompt,
   versionSteps,
@@ -165,6 +166,23 @@ const ensureInstructionFile = (cwd: string, file: InstructionFile): void => {
   console.log(`  ${file.path} ${file.importLine} 추가`);
 };
 
+const HOOK_LABEL: Record<HookStatus, string> = {
+  added: "tidy 훅 추가",
+  exists: "tidy 훅 이미 있음. 건너뜀",
+  invalid: "JSON 객체로 읽지 못함. 건너뜀",
+};
+
+/** 편집 후 훅에 tidy 를 더하고 결과를 알린다 */
+const addTidyHook = (cwd: string, tool: AgentToolName): void => {
+  const { hook } = AGENT_TOOLS[tool];
+  const status = installTidyHook(cwd, tool);
+
+  console.log(`  ${hook.path} ${HOOK_LABEL[status]}`);
+  if (status === "added" && hook.notice !== undefined) {
+    console.log(`    ${hook.notice}`);
+  }
+};
+
 /** 개인 설정이 커밋되지 않게 한다. 이미 적혀 있으면 건드리지 않는다 */
 const ensureGitignore = (cwd: string): void => {
   const dest = join(cwd, ".gitignore");
@@ -285,6 +303,7 @@ export const init = (args: string[]): void => {
     if (instructionFile !== undefined) {
       ensureInstructionFile(cwd, instructionFile);
     }
+    addTidyHook(cwd, name);
     if (skillsDir === undefined) {
       continue;
     }

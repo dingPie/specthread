@@ -24,8 +24,20 @@ export interface InstructionFile {
   importLine: string;
 }
 
+/** 편집 후 훅을 설정하는 프로젝트 파일. Claude Code·Codex 는 `hooks` 아래, Antigravity 는 훅 이름 아래에 이벤트를 둔다 */
+export interface HookConfig {
+  path: string;
+  /** PostToolUse 목록까지의 키 */
+  eventKeys: string[];
+  /** 파일 편집 도구에 맞는 matcher. 세 도구 모두 정규식으로 본다 */
+  matcher: string;
+  /** 훅을 더한 뒤 사용자에게 알릴 것 */
+  notice?: string;
+}
+
 export interface AgentTool {
   hookReply: HookReply;
+  hook: HookConfig;
   /** 스킬 설치 폴더. 없으면 스킬을 설치하지 않는다 */
   skillsDir?: string;
   /** 없으면 AGENTS.md 를 직접 읽는다 */
@@ -38,11 +50,33 @@ export type AgentToolName = "claude" | "codex" | "antigravity";
 export const AGENT_TOOLS: Record<AgentToolName, AgentTool> = {
   claude: {
     hookReply: "stderr-exit2",
+    hook: {
+      path: ".claude/settings.json",
+      eventKeys: ["hooks", "PostToolUse"],
+      matcher: "Edit|Write|MultiEdit",
+    },
     skillsDir: ".claude/skills",
     instructionFile: { path: "CLAUDE.md", importLine: "@AGENTS.md" },
   },
-  codex: { hookReply: "stderr-exit2" },
-  antigravity: { hookReply: "empty-json" },
+  codex: {
+    hookReply: "stderr-exit2",
+    hook: {
+      path: ".codex/hooks.json",
+      eventKeys: ["hooks", "PostToolUse"],
+      matcher: "apply_patch|Edit|Write",
+      notice: "Codex 는 이 훅을 /hooks 에서 검토하고 신뢰해야 실행한다",
+    },
+  },
+  antigravity: {
+    hookReply: "empty-json",
+    hook: {
+      path: ".agents/hooks.json",
+      eventKeys: ["specthread-tidy", "PostToolUse"],
+      matcher: "write_to_file|replace_file_content|multi_replace_file_content",
+      notice:
+        "Antigravity 는 훅 결과를 에이전트에게 돌려주지 못한다. 린트 실패는 AGENTS.md 지시로 확인한다",
+    },
+  },
 };
 
 export const AGENT_TOOL_NAMES = Object.keys(AGENT_TOOLS) as AgentToolName[];

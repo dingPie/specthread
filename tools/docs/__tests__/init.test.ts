@@ -200,3 +200,57 @@ test('--tools 는 도구마다 지시 파일과 스킬을 설치하고, 모르�
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+const readJson = (p: Project, path: string) => JSON.parse(p.read(path));
+
+test(
+  'init 은 claude 편집 후 훅에 tidy 를 한 번만 더하고, 기존 설정은 그대로 둔다',
+  withProject((p) => {
+    assert.deepEqual(readJson(p, '.claude/settings.json').hooks.PostToolUse, [
+      {
+        matcher: 'Edit|Write|MultiEdit',
+        hooks: [{ type: 'command', command: 'npx specthread tidy --hook claude' }],
+      },
+    ]);
+
+    const own = { permissions: { allow: ['Bash(ls)'] }, hooks: { PostToolUse: [{ matcher: 'Bash', hooks: [] }] } };
+    p.write('.claude/settings.json', JSON.stringify(own));
+    cli(p.root, 'init', '--force');
+    cli(p.root, 'init', '--force');
+
+    const merged = readJson(p, '.claude/settings.json');
+    assert.deepEqual(merged.permissions, own.permissions);
+    assert.equal(merged.hooks.PostToolUse.length, 2);
+  }),
+);
+
+test(
+  '훅 설정 파일이 JSON 객체가 아니면 건드리지 않는다',
+  withProject((p) => {
+    p.write('.claude/settings.json', '{ broken');
+    const r = cli(p.root, 'init', '--force');
+    assert.equal(p.read('.claude/settings.json'), '{ broken');
+    assert.ok(r.stdout.includes('JSON 객체로 읽지 못함'));
+  }),
+);
+
+test('codex 와 antigravity 는 각자의 설정 파일과 모양으로 훅을 더한다', () => {
+  const root = mkdtempSync(join(tmpdir(), 'specthread-hooks-'));
+  try {
+    const r = cli(root, 'init', '--tools', 'codex,antigravity');
+    const read = (path: string) => JSON.parse(readFileSync(join(root, path), 'utf8'));
+
+    const [codex] = read('.codex/hooks.json').hooks.PostToolUse;
+    assert.equal(codex.matcher, 'apply_patch|Edit|Write');
+    assert.equal(codex.hooks[0].command, 'npx specthread tidy --hook codex');
+
+    const [antigravity] = read('.agents/hooks.json')['specthread-tidy'].PostToolUse;
+    assert.equal(antigravity.matcher, 'write_to_file|replace_file_content|multi_replace_file_content');
+    assert.equal(antigravity.hooks[0].command, 'npx specthread tidy --hook antigravity');
+
+    assert.ok(r.stdout.includes('/hooks'));
+    assert.equal(existsSync(join(root, '.claude')), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

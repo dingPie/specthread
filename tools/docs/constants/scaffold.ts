@@ -13,3 +13,10 @@ export const SCAFFOLD_SKILLS_DIR = "skills";
 
 /** 패키지가 설치하는 스킬 */
 export const SKILLS: readonly string[] = ["plan-open", "plan-run", "plan-close"];
+
+/** 편집 후 훅이 실행하는 명령. 이미 설치되었는지는 `TIDY_HOOK_MARK` 로 본다 */
+export const tidyHookCommand = (tool: string): string =>
+  `npx specthread tidy --hook ${tool}`;
+
+/** 사용자가 명령을 고쳐 써도(`pnpm exec` 등) 설치된 것으로 보는 부분 */
+export const TIDY_HOOK_MARK = "specthread tidy";
