@@ -10,13 +10,18 @@ import type { TidyEntry } from "../config.schema.ts";
 // ---------------------------------------------------------------------------
 
 /**
- * 편집 후 훅이 결과를 에이전트에게 돌려주는 방식.
- * - stderr-exit2: 실패를 stderr 와 종료 코드 `HOOK_BLOCK_EXIT` 로 돌려준다
- * - empty-json: 돌려줄 필드가 없다. `{}` 만 출력한다
+ * 편집 후 훅이 실패를 에이전트에게 알리는 방식.
+ * - stderr-exit2: stderr 와 종료 코드 `HOOK_BLOCK_EXIT`. 원래 도구 결과도 함께 보인다
+ * - additional-context: 종료 코드 0 과 `hookSpecificOutput.additionalContext`.
+ *   Codex 는 종료 코드 2 면 도구 결과를 실패 내용으로 바꿔서, 모델이 편집이 거부되었다고 본다
+ * - none: 알릴 필드가 없다. `{}` 만 출력한다
  */
-export type HookReply = "stderr-exit2" | "empty-json";
+export type PostEditReply = "stderr-exit2" | "additional-context" | "none";
 
-/** Claude Code·Codex 의 PostToolUse 가 stderr 를 에이전트에게 보여 주는 종료 코드 */
+/** Stop 훅이 에이전트를 한 번 더 진행시킬 때의 `decision` 값 */
+export type StopDecision = "block" | "continue";
+
+/** Claude Code 의 PostToolUse 가 stderr 를 에이전트에게 보여 주는 종료 코드 */
 export const HOOK_BLOCK_EXIT = 2;
 
 /** 도구가 AGENTS.md 대신 읽는 지시 파일. 이 파일에 AGENTS.md 를 불러오는 줄을 넣는다 */
@@ -25,20 +30,38 @@ export interface InstructionFile {
   importLine: string;
 }
 
-/** 편집 후 훅을 설정하는 프로젝트 파일. Claude Code·Codex 는 `hooks` 아래, Antigravity 는 훅 이름 아래에 이벤트를 둔다 */
+/**
+ * 이벤트 목록의 형식.
+ * - grouped: `{ matcher, hooks: [처리기] }` 객체의 목록
+ * - flat: 처리기의 목록 (Antigravity 의 Stop)
+ */
+export type HookListForm = "grouped" | "flat";
+
+/** 설정 파일 안의 이벤트 하나 */
+export interface HookEvent {
+  key: string;
+  form: HookListForm;
+  /** grouped 에서만 쓴다. 없으면 모든 도구 호출에 실행한다 */
+  matcher?: string;
+}
+
+/** 훅을 설정하는 프로젝트 파일. Claude Code·Codex 는 `hooks` 아래, Antigravity 는 훅 이름 아래에 이벤트를 둔다 */
 export interface HookConfig {
   path: string;
-  /** PostToolUse 목록까지의 키 */
-  eventKeys: string[];
-  /** 파일 편집 도구에 맞는 matcher. 세 도구 모두 정규식으로 본다 */
-  matcher: string;
-  /** 훅을 더한 뒤 사용자에게 알릴 것 */
+  /** 이벤트를 담는 객체까지의 키 */
+  parentKeys: string[];
+  /** 편집 후. 편집 도구에만 건다. 셸 편집은 Stop 이 처리한다 */
+  postEdit: HookEvent;
+  /** 응답이 끝날 때. 변경 파일 전체를 다시 검사한다 */
+  stop: HookEvent;
+  /** 훅을 더하거나 바꾼 뒤 사용자에게 알릴 것 */
   notice?: string;
 }
 
 export interface AgentTool {
-  hookReply: HookReply;
   hook: HookConfig;
+  postEditReply: PostEditReply;
+  stopDecision: StopDecision;
   /** 스킬 설치 폴더. 없으면 스킬을 설치하지 않는다 */
   skillsDir?: string;
   /** 없으면 AGENTS.md 를 직접 읽는다 */
@@ -47,36 +70,65 @@ export interface AgentTool {
 
 export type AgentToolName = "claude" | "codex" | "antigravity";
 
+/** 여러 도구가 함께 읽는 스킬 폴더. 도구 폴더가 여럿이면 여기에 원본을 둔다 */
+export const SHARED_SKILLS_DIR = ".agents/skills";
+
+/** Agent Skills 의 스킬 파일 이름. 스킬마다 `<폴더>/<이름>/SKILL.md` 에 둔다 */
+export const SKILL_FILE = "SKILL.md";
+
 /** 지원하는 에이전트 도구. `init --tools` 와 `tidy --hook` 이 이 목록을 함께 쓴다 */
 export const AGENT_TOOLS: Record<AgentToolName, AgentTool> = {
   claude: {
-    hookReply: "stderr-exit2",
     hook: {
       path: ".claude/settings.json",
-      eventKeys: ["hooks", "PostToolUse"],
-      matcher: "Edit|Write|MultiEdit",
+      parentKeys: ["hooks"],
+      postEdit: {
+        key: "PostToolUse",
+        form: "grouped",
+        matcher: "Edit|Write|MultiEdit",
+      },
+      stop: { key: "Stop", form: "grouped" },
     },
+    postEditReply: "stderr-exit2",
+    stopDecision: "block",
     skillsDir: ".claude/skills",
     instructionFile: { path: "CLAUDE.md", importLine: "@AGENTS.md" },
   },
   codex: {
-    hookReply: "stderr-exit2",
     hook: {
       path: ".codex/hooks.json",
-      eventKeys: ["hooks", "PostToolUse"],
-      matcher: "apply_patch|Edit|Write",
-      notice: "Codex 는 이 훅을 /hooks 에서 검토하고 신뢰해야 실행한다",
+      parentKeys: ["hooks"],
+      postEdit: {
+        key: "PostToolUse",
+        form: "grouped",
+        matcher: "apply_patch|Edit|Write",
+      },
+      stop: { key: "Stop", form: "grouped" },
+      notice:
+        "Codex 는 프로젝트를 신뢰하고 /hooks 에서 이 훅을 신뢰해야 실행한다. 훅이 바뀌면 다시 신뢰한다",
     },
+    postEditReply: "additional-context",
+    stopDecision: "block",
+    skillsDir: SHARED_SKILLS_DIR,
   },
   antigravity: {
-    hookReply: "empty-json",
     hook: {
       path: ".agents/hooks.json",
-      eventKeys: ["specthread-tidy", "PostToolUse"],
-      matcher: "write_to_file|replace_file_content|multi_replace_file_content",
+      parentKeys: ["specthread-tidy"],
+      // 문서의 도구 이름과 CLI 가 실제로 쓰는 이름(write_file, edit_file)이 달라서 둘 다 둔다
+      postEdit: {
+        key: "PostToolUse",
+        form: "grouped",
+        matcher:
+          "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
+      },
+      stop: { key: "Stop", form: "flat" },
       notice:
-        "Antigravity 는 훅 결과를 에이전트에게 돌려주지 못한다. 린트 실패는 AGENTS.md 지시로 확인한다",
+        "Antigravity 는 응답이 끝날 때 tidy 를 실행하고, 실패하면 에이전트가 한 번 더 진행한다",
     },
+    postEditReply: "none",
+    stopDecision: "continue",
+    skillsDir: SHARED_SKILLS_DIR,
   },
 };
 
