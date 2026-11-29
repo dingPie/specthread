@@ -26,11 +26,16 @@
     "release:major": "npm version major && npm publish && git push --tags",
     "docs:check": "node --test tools/docs/__tests__/scaffold.test.ts",
     "docs:test": "node --test \"tools/docs/__tests__/*.test.ts\"",
-    "docs:typecheck": "tsc -p tools/tsconfig.json"
+    "docs:typecheck": "tsc -p tools/tsconfig.json",
+    "format": "prettier --write tools eslint.config.js",
+    "lint": "eslint ."
   },
   "devDependencies": {
     "@types/node": "^26.5.1",
-    "specthread": "^0.2.0",
-    "typescript": "^7.0.2"
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.1",
+    "specthread": "^0.4.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
   }
 }
