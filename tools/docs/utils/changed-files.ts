@@ -5,9 +5,11 @@
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
-import { relative, resolve, sep } from "node:path";
+import { readFileSync, realpathSync } from "node:fs";
+import { resolve } from "node:path";
 import { BUILD_OUTPUT_DIRS } from "../constants/ecosystem.ts";
+import { isFile } from "./fs.ts";
+import { toRootPath } from "./path-match.ts";
 import { walkFiles } from "./walk.ts";
 
 /** git 명령의 출력. git 이 없거나 저장소가 아니면 null */
@@ -20,8 +22,6 @@ const git = (root: string, args: string[]): string | null => {
 const splitNul = (out: string): string[] =>
   out.split("\0").filter((s) => s !== "");
 
-const toPosix = (path: string): string => path.split(sep).join("/");
-
 /**
  * 저장소의 파일. git 저장소면 추적 중이거나 무시되지 않은 파일, 아니면 디렉터리를 읽는다.
  */
@@ -30,7 +30,7 @@ export const repoFiles = (root: string): string[] => {
   if (out !== null) return splitNul(out);
 
   const files = walkFiles(root, BUILD_OUTPUT_DIRS);
-  return files.map((abs) => toPosix(relative(root, abs)));
+  return files.map((abs) => toRootPath(root, abs));
 };
 
 /** porcelain 항목에서 경로만. 이름 바꾼 항목은 다음 칸의 원래 경로를 건너뛴다 */
@@ -49,9 +49,6 @@ const statusPaths = (out: string): string[] => {
 
   return paths;
 };
-
-const isFile = (path: string): boolean =>
-  existsSync(path) && statSync(path).isFile();
 
 const STATUS_ARGS = [
   "status",
@@ -103,7 +100,7 @@ export const changedFiles = (root: string): string[] | null => {
 
   for (const path of statusPaths(out)) {
     const abs = resolve(top.trim(), path);
-    const rel = toPosix(relative(base, abs));
+    const rel = toRootPath(base, abs);
 
     if (!rel.startsWith("..") && isFile(abs)) {
       files.push(rel);

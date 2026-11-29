@@ -3,6 +3,11 @@
  *
  * skipCheck·skipRefs·work 는 모두 "이 경로 아래" 를 뜻하므로 같은 함수로 판정한다.
  */
+import { relative, sep } from "node:path";
+
+/** 절대 경로를 루트 기준 상대 경로로 바꾼다. 색인 경로처럼 OS 와 관계없이 `/` 로 잇는다 */
+export const toRootPath = (root: string, abs: string): string =>
+  relative(root, abs).split(sep).join("/");
 
 /**
  * 설정에 적힌 경로를 색인 경로와 같은 형태로 만든다.

@@ -5,6 +5,11 @@ import { DEFAULT_CONFIG } from "./config.schema.ts";
 import { CONFIG_PATH, LOCAL_CONFIG_PATH } from "./constants/paths.ts";
 import { ALL_RULE_GROUPS } from "./constants/rules.ts";
 import { normalizeConfigPath } from "./utils/path-match.ts";
+import {
+  isNonEmptyString,
+  isPlainObject,
+  isStringArray,
+} from "./utils/type-guards.ts";
 
 // ---------------------------------------------------------------------------
 // JSONC 파싱
@@ -140,12 +145,6 @@ const parseJsonc = (text: string, file: string): unknown => {
 // 검증
 // ---------------------------------------------------------------------------
 
-const isPlainObject = (v: unknown): v is Record<string, unknown> =>
-  v !== null && typeof v === "object" && !Array.isArray(v);
-
-const isStringArray = (v: unknown): v is string[] =>
-  Array.isArray(v) && v.every((x) => typeof x === "string");
-
 /** 값 하나를 본다. 맞으면 null, 틀리면 사유 */
 type Check = (v: unknown) => string | null;
 
@@ -174,9 +173,6 @@ const skipCheckList: Check = (v) => {
 };
 
 const TIDY_KEYS = new Set(["all", "changed", "extensions"]);
-
-const isNonEmptyString = (v: unknown): v is string =>
-  typeof v === "string" && v.trim() !== "";
 
 const extensionProblems = (entry: Record<string, unknown>): string[] => {
   if (entry.changed === undefined) {

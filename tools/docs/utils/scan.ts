@@ -4,9 +4,10 @@
  * 검사기와 생성기가 모두 이 색인 하나를 쓴다.
  */
 import { readFileSync, statSync, existsSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { join } from "node:path";
 import { CONVENTION_FILES } from "../constants/paths.ts";
 import { parseIgnoredLines } from "./ignore.ts";
+import { toRootPath } from "./path-match.ts";
 import { parseMarkdown, parseMarkers } from "./parse.ts";
 import { walkFiles } from "./walk.ts";
 import { makeRefContext, parseSectionRefs } from "./resolve.ts";
@@ -51,7 +52,7 @@ const collectTargets = (
   const seen = new Set<string>();
 
   const add = (abs: string) => {
-    const rel = relative(root, abs).split(sep).join("/");
+    const rel = toRootPath(root, abs);
     if (seen.has(rel)) return;
     const kind = kindFromPath(rel, extMap);
     if (kind === null) return;

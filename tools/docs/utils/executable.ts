@@ -3,9 +3,11 @@
  *
  * 명령의 의미는 해석하지 않는다. 맨 앞 실행 파일과, 패키지 매니저의 `run`·`exec` 대상만 본다.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { LOCAL_RUNNERS, PACKAGE_MANAGERS } from "../constants/ecosystem.ts";
+import { readJsonObject } from "./fs.ts";
+import { isPlainObject } from "./type-guards.ts";
 
 /** 실행 파일 이름에 붙여 볼 확장자. Windows 는 PATHEXT 를 쓴다 */
 const pathExtensions = (): string[] => {
@@ -31,15 +33,9 @@ const localBin = (root: string, name: string): boolean =>
   existsSync(join(root, "node_modules", ".bin", name));
 
 const hasScript = (root: string, name: string): boolean => {
-  const path = join(root, "package.json");
-  if (!existsSync(path)) return false;
-
-  try {
-    const pkg = JSON.parse(readFileSync(path, "utf8"));
-    return typeof pkg.scripts?.[name] === "string";
-  } catch {
-    return false;
-  }
+  const pkg = readJsonObject(join(root, "package.json"));
+  const scripts = pkg?.scripts;
+  return isPlainObject(scripts) && typeof scripts[name] === "string";
 };
 
 /** 환경 변수 대입(`A=1 cmd`)을 뺀 명령 토큰 */

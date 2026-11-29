@@ -1,8 +1,7 @@
 /**
  * 코드 정리 진입점. `specthread tidy [--all] [--hook <도구>] [파일...]`
  */
-import { existsSync, statSync } from "node:fs";
-import { relative, resolve, sep } from "node:path";
+import { resolve } from "node:path";
 import {
   AGENT_TOOL_NAMES,
   AGENT_TOOLS,
@@ -13,6 +12,8 @@ import {
 import { EXIT } from "../constants/exit.ts";
 import { CONFIG_PATH } from "../constants/paths.ts";
 import { formatTidy, runTidy, type TidyResult } from "../run-tidy.ts";
+import { isFile } from "../utils/fs.ts";
+import { toRootPath } from "../utils/path-match.ts";
 import { openProject } from "./open-project.ts";
 
 interface Args {
@@ -52,9 +53,6 @@ const parseArgs = (argv: string[]): Args => {
   return args;
 };
 
-const isFile = (path: string): boolean =>
-  existsSync(path) && statSync(path).isFile();
-
 /**
  * 인자로 받은 파일을 루트 기준 경로로 바꾼다. 없는 파일은 뺀다.
  * 인자가 없으면 null 이고, 실행은 git 변경 파일을 쓴다.
@@ -67,7 +65,7 @@ const toRootPaths = (root: string, files: string[]): string[] | null => {
   for (const file of files) {
     const abs = resolve(file);
     if (isFile(abs)) {
-      paths.push(relative(root, abs).split(sep).join("/"));
+      paths.push(toRootPath(root, abs));
     }
   }
 
