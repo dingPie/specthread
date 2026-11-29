@@ -51,15 +51,15 @@ CLAUDE.md          @AGENTS.md
 
 기존 `AGENTS.md`, `CLAUDE.md`, 훅 설정 파일이 있으면 specthread 내용만 추가합니다. `--tools codex` 는 `.codex/hooks.json`, `--tools antigravity` 는 `.agents/hooks.json` 에 훅을 추가하고, 두 도구는 `.agents/skills/` 의 스킬을 읽습니다. Claude Code 와 함께 쓰면 스킬 원본은 `.agents/skills/` 에 두고 `.claude/skills/` 에는 원본을 가리키는 링크를 둡니다.
 
-고른 도구는 `config.jsonc` 의 `agentTools` 에 남고, 다음 `init --force` 는 `--tools` 없이도 같은 도구를 갱신합니다.
+고른 도구는 `config.jsonc` 의 `agentTools` 에 남고, `update` 는 이 도구들을 갱신합니다. 도구를 바꿀 때는 `agentTools` 를 고친 뒤 `update` 를 실행합니다.
 
 </details>
 
-새 버전으로 올릴 때는 패키지를 갱신하고 `init --force` 를 실행합니다. 규칙·템플릿·스킬이 새 버전으로 바뀌고, 남은 정리를 위한 프롬프트가 출력됩니다. 이 프롬프트를 AI 에게 그대로 전달하면 됩니다.
+새 버전으로 올릴 때는 패키지를 갱신하고 프로젝트 루트에서 `update` 를 실행합니다. 규칙·템플릿·스킬·훅이 새 버전으로 바뀌고, 남은 정리를 위한 프롬프트가 출력됩니다. 이 프롬프트를 AI 에게 그대로 전달하면 됩니다.
 
 ```bash
 npm install -D specthread@latest
-npx specthread init --force
+npx specthread update
 ```
 
 <br />
@@ -68,7 +68,7 @@ npx specthread init --force
 
 ```bash
 npx specthread init          # 프로젝트 초기화
-npx specthread init --force  # 새 버전으로 갱신
+npx specthread update        # 새 버전으로 갱신
 npx specthread check         # 문서 검사
 npx specthread gen           # 생성 결과 미리보기
 npx specthread gen --write   # 생성 결과 적용
@@ -79,7 +79,7 @@ npx specthread tidy --all    # 모든 항목을 전체 검사로 실행
 - `check`: 지적이 있으면 종료 코드 1, 설정을 읽지 못하면 2
 - `gen`: 목차, 참조 절, 보류 사항 목록 생성. `--write` 없이는 바뀔 파일 목록만 출력
 - `tidy`: `config.jsonc` 의 `tidy` 명령을 차례로 실행. 하나라도 실패하면 종료 코드 1
-- `init --force`: `config.jsonc`, `project.md`, `pending.md` 는 덮어쓰지 않음
+- `update`: 패키지 파일(규칙·템플릿·스킬·훅) 갱신. `config.jsonc`, `project.md`, `pending.md` 는 덮어쓰지 않음. 프로젝트 루트에서 실행. `init --force` 도 같은 동작
 
 규칙 전체와 규칙 ID 는 [`rules.md`](https://github.com/dingPie/specthread/blob/main/scaffold/rules.md) 에 있습니다. `init` 이 같은 파일을 `specthread/rules.md` 로 설치합니다.
 
