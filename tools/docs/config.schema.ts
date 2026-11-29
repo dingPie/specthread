@@ -7,6 +7,7 @@
 import {
   CODE_EXTENSIONS,
   MARKABLE_EXTENSIONS,
+  type AgentToolName,
 } from "./constants/ecosystem.ts";
 import type { RuleGroup } from "./constants/rules.ts";
 
@@ -119,6 +120,12 @@ export interface SkipCheckEntry {
 // ---------------------------------------------------------------------------
 
 export interface SpecthreadConfig {
+  /**
+   * init 이 지시 파일·스킬·훅을 만들고 갱신할 AI 도구. `init --tools` 를 주면 그 값이 우선한다.
+   * 비어 있으면 기록이 없는 것으로 보고 init 이 프로젝트에서 감지한다.
+   */
+  agentTools: AgentToolName[];
+
   /** 스캔 대상 경로. 자유 KV */
   path: PathConfig;
 
@@ -161,6 +168,7 @@ export const DEFAULT_FILE_KINDS: FileKindsConfig = {
 };
 
 export const DEFAULT_CONFIG: SpecthreadConfig = {
+  agentTools: [],
   path: {
     docs: ["docs/"],
   },

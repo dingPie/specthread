@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdtempSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { CONFIG_PATH, PENDING_PATH, PROJECT_PATH, RULES_PATH } from '../constants/paths.ts';
-import { cli, makeProject, type Project } from './project-fixture.ts';
+import { cli, makeProject, withTempDir, type Project } from './project-fixture.ts';
 
 const SCAFFOLD_AGENTS = readFileSync(
   fileURLToPath(new URL('../../../scaffold/AGENTS.md', import.meta.url)),
@@ -173,7 +173,9 @@ test(
 
     const prompt = promptOf(cli(p.root, 'init', '--force').stdout);
 
-    assert.deepEqual(stepNumbers(prompt), [1, 2, 3, 4, 5, 6]);
+    assert.deepEqual(stepNumbers(prompt), [1, 2, 3, 4, 5, 6, 7]);
+    // 옛 설정에는 agentTools 가 없어서 감지한 도구로 추가하게 한다
+    assert.match(prompt, /`agentTools` 가 없어.*"agentTools": \["claude"\]/);
     assert.match(prompt, /^1\. 아래 파일을 새 버전으로 덮어썼어.*\n {3}- specthread\/rules\.md$/m);
     assert.match(prompt, /^ {3}- specthread\/config\.jsonc: features\.emDash$/m);
     assert.match(prompt, /^ {3}- specthread\/config\.jsonc: rules \(주석\)$/m);
@@ -204,14 +206,13 @@ test('--tools 는 도구마다 지시 파일과 스킬을 설치하고, 모르�
 const readJson = (p: Project, path: string) => JSON.parse(p.read(path));
 
 test(
-  'init 은 claude 편집 후 훅에 tidy 를 한 번만 더하고, 기존 설정은 그대로 둔다',
+  'init 은 claude 편집 후 훅과 Stop 훅에 tidy 를 한 번만 두고, 기존 설정은 그대로 둔다',
   withProject((p) => {
-    assert.deepEqual(readJson(p, '.claude/settings.json').hooks.PostToolUse, [
-      {
-        matcher: 'Edit|Write|MultiEdit',
-        hooks: [{ type: 'command', command: 'npx specthread tidy --hook claude' }],
-      },
-    ]);
+    const handler = { type: 'command', command: 'npx specthread tidy --hook claude' };
+    assert.deepEqual(readJson(p, '.claude/settings.json').hooks, {
+      PostToolUse: [{ matcher: 'Edit|Write|MultiEdit', hooks: [handler] }],
+      Stop: [{ hooks: [handler] }],
+    });
 
     const own = { permissions: { allow: ['Bash(ls)'] }, hooks: { PostToolUse: [{ matcher: 'Bash', hooks: [] }] } };
     p.write('.claude/settings.json', JSON.stringify(own));
@@ -221,6 +222,7 @@ test(
     const merged = readJson(p, '.claude/settings.json');
     assert.deepEqual(merged.permissions, own.permissions);
     assert.equal(merged.hooks.PostToolUse.length, 2);
+    assert.equal(merged.hooks.Stop.length, 1);
   }),
 );
 
@@ -240,16 +242,20 @@ test('codex 와 antigravity 는 각자의 설정 파일과 모양으로 훅을 �
     const r = cli(root, 'init', '--tools', 'codex,antigravity');
     const read = (path: string) => JSON.parse(readFileSync(join(root, path), 'utf8'));
 
-    const [codex] = read('.codex/hooks.json').hooks.PostToolUse;
-    assert.equal(codex.matcher, 'apply_patch|Edit|Write');
-    assert.equal(codex.hooks[0].command, 'npx specthread tidy --hook codex');
+    const codex = read('.codex/hooks.json').hooks;
+    assert.equal(codex.PostToolUse[0].matcher, 'apply_patch|Edit|Write');
+    assert.equal(codex.PostToolUse[0].hooks[0].command, 'npx specthread tidy --hook codex');
+    assert.deepEqual(codex.Stop, [{ hooks: [{ type: 'command', command: 'npx specthread tidy --hook codex' }] }]);
 
-    const [antigravity] = read('.agents/hooks.json')['specthread-tidy'].PostToolUse;
-    assert.equal(antigravity.matcher, 'write_to_file|replace_file_content|multi_replace_file_content');
-    assert.equal(antigravity.hooks[0].command, 'npx specthread tidy --hook antigravity');
+    const antigravity = read('.agents/hooks.json')['specthread-tidy'];
+    assert.ok(antigravity.PostToolUse[0].matcher.split('|').includes('edit_file'));
+    assert.deepEqual(antigravity.Stop, [{ type: 'command', command: 'npx specthread tidy --hook antigravity' }]);
 
     assert.ok(r.stdout.includes('/hooks'));
     assert.equal(existsSync(join(root, '.claude')), false);
+    // 두 도구가 함께 읽는 폴더에 한 번만 설치한다
+    assert.ok(existsSync(join(root, '.agents/skills/plan-run/SKILL.md')));
+    assert.equal(count(r.stdout, '.agents/skills/plan-run/SKILL.md'), 1);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -297,3 +303,59 @@ test(
     assert.ok(prompt.includes('package.json scripts (npm run format)'));
   }),
 );
+
+test('--tools 를 생략하면 설정의 agentTools, 프로젝트 감지, 기본값 순으로 도구를 정한다', () => {
+  withTempDir((root) => {
+    const configPath = join(root, CONFIG_PATH);
+    const readConfigText = () => readFileSync(configPath, 'utf8');
+
+    const fresh = cli(root, 'init');
+    assert.ok(fresh.stdout.includes('AI 도구: claude (기본값)'));
+    rmSync(configPath);
+
+    cli(root, 'init', '--tools', 'codex');
+    assert.ok(readConfigText().includes('"agentTools": ["codex"]'));
+
+    const fromConfig = cli(root, 'init', '--force');
+    assert.ok(fromConfig.stdout.includes('AI 도구: codex (설정의 agentTools)'));
+
+    // 인자가 설정과 다르면 설정을 고치라고 알린다
+    const changed = cli(root, 'init', '--tools', 'codex,antigravity');
+    assert.ok(changed.stdout.includes('["codex", "antigravity"] 로 고친다'));
+
+    // agentTools 가 없는 옛 설정은 설치된 파일로 감지한다
+    const withoutTools = readConfigText().replace('"agentTools": ["codex"],', '');
+    writeFileSync(configPath, withoutTools);
+    const detected = cli(root, 'init', '--force');
+    assert.ok(detected.stdout.includes('AI 도구: claude, codex, antigravity (프로젝트에서 감지)'));
+  });
+});
+
+test('claude 와 codex 를 함께 쓰면 .agents/skills 에 원본을 두고, .claude/skills 는 --force 에서 링크로 바꾼다', () => {
+  withTempDir((root) => {
+    const claudeSkill = join(root, '.claude/skills/plan-run');
+
+    cli(root, 'init');
+    assert.equal(lstatSync(claudeSkill).isDirectory(), true);
+
+    const kept = cli(root, 'init', '--tools', 'claude,codex');
+    assert.ok(kept.stdout.includes('.claude/skills/plan-run 실제 폴더. init --force 로 링크로 바꾼다'));
+    assert.ok(existsSync(join(root, '.agents/skills/plan-run/SKILL.md')));
+
+    const replaced = cli(root, 'init', '--force', '--tools', 'claude,codex');
+    assert.ok(replaced.stdout.includes('.claude/skills/plan-run 실제 폴더를 링크로 바꿈'));
+    assert.equal(readlinkSync(claudeSkill), '../../.agents/skills/plan-run');
+
+    const linkedSkill = readFileSync(join(claudeSkill, 'SKILL.md'), 'utf8');
+    assert.ok(linkedSkill.includes('name: plan-run'));
+  });
+});
+
+test('새 프로젝트에서 claude 와 antigravity 를 함께 고르면 처음부터 링크한다', () => {
+  withTempDir((root) => {
+    cli(root, 'init', '--tools', 'claude,antigravity');
+
+    const claudeSkill = lstatSync(join(root, '.claude/skills/convention-check'));
+    assert.ok(claudeSkill.isSymbolicLink());
+  });
+});

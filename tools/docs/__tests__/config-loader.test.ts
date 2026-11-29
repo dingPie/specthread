@@ -177,3 +177,10 @@ test('경로 값을 정규화한다', () => {
   assert.equal(config.work, 'docs/plans');
   assert.deepEqual(config.skipCheck, ['docs/archive', { path: 'docs/x', only: [] }]);
 });
+
+test('agentTools 는 지원하는 도구 이름만 받는다', () => {
+  assert.deepEqual(load('{ "agentTools": ["claude", "codex"] }').agentTools, ['claude', 'codex']);
+
+  const messages = messagesOf(() => load('{ "agentTools": ["claude", "cursor"] }'));
+  assert.ok(messages[0].includes('지원하지 않는 도구 cursor'));
+});

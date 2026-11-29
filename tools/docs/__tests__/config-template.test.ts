@@ -50,6 +50,7 @@ test('tidy 항목이 없으면 예시를 주석으로, 있으면 값으로 생�
 test('값을 바꾸면 생성 결과에 반영된다', () => {
   const custom = {
     ...DEFAULT_CONFIG,
+    agentTools: ['claude' as const, 'codex' as const],
     fileKinds: { doc: ['.md', '.mdx'], source: ['.ts'] },
     markers: { types: ['system', 'design'], timepoints: ['M1'] },
   };

@@ -13,9 +13,8 @@ import {
   TEMPLATES_DIR,
 } from "../constants/paths.ts";
 import {
-  AGENT_TOOL_NAMES,
   AGENT_TOOLS,
-  isAgentToolName,
+  SKILL_FILE,
   type AgentToolName,
   type InstructionFile,
 } from "../constants/ecosystem.ts";
@@ -24,8 +23,14 @@ import {
   SCAFFOLD_SKILLS_DIR,
   SKILLS,
 } from "../constants/scaffold.ts";
+import {
+  formatToolList,
+  resolveAgentTools,
+  type ToolSource,
+} from "./agent-tools.ts";
 import { renderConfig } from "./config-template.ts";
 import { installTidyHook, type HookStatus } from "./hooks.ts";
+import { linkSkill, skillLayout, type LinkStatus } from "./skills.ts";
 import { describeCandidate, tidyCandidates } from "../tidy-detect.ts";
 import {
   renderUpgradePrompt,
@@ -169,17 +174,20 @@ const ensureInstructionFile = (cwd: string, file: InstructionFile): void => {
 
 const HOOK_LABEL: Record<HookStatus, string> = {
   added: "tidy 훅 추가",
-  exists: "tidy 훅 이미 있음. 건너뜀",
+  updated: "tidy 훅 갱신",
+  unchanged: "tidy 훅 변경 없음",
+  custom: "고쳐 쓴 specthread tidy 훅이 있음. 건너뜀",
   invalid: "JSON 객체로 읽지 못함. 건너뜀",
 };
 
-/** 편집 후 훅에 tidy 를 더하고 결과를 알린다 */
+/** 편집 후 훅과 Stop 훅에 tidy 를 두고 결과를 알린다 */
 const addTidyHook = (cwd: string, tool: AgentToolName): void => {
   const { hook } = AGENT_TOOLS[tool];
   const status = installTidyHook(cwd, tool);
+  const changed = status === "added" || status === "updated";
 
   console.log(`  ${hook.path} ${HOOK_LABEL[status]}`);
-  if (status === "added" && hook.notice !== undefined) {
+  if (changed && hook.notice !== undefined) {
     console.log(`    ${hook.notice}`);
   }
 };
@@ -214,40 +222,93 @@ const PROMPT_START =
 const PROMPT_END =
   "──────────────────────────────────────────────────────────────";
 
-/** `--tools` 의 도구. 생략하면 claude. 모르는 이름은 알리고 건너뛴다 */
-const parseTools = (args: string[]): AgentToolName[] => {
-  const idx = args.indexOf("--tools");
-  if (idx === -1 || idx + 1 >= args.length) return ["claude"];
-
-  const names = args[idx + 1].split(",").map((t) => t.trim().toLowerCase());
-  const tools: AgentToolName[] = [];
-
-  for (const name of names) {
-    if (isAgentToolName(name)) {
-      tools.push(name);
-    } else {
-      const known = AGENT_TOOL_NAMES.join(", ");
-      console.log(`  --tools ${name}: 지원하지 않는 도구. 건너뜀 (${known})`);
-    }
-  }
-
-  return tools;
+const SOURCE_LABEL: Record<ToolSource, string> = {
+  args: "--tools",
+  config: "설정의 agentTools",
+  detected: "프로젝트에서 감지",
+  default: "기본값",
 };
 
+/** 순서와 관계없이 비교하기 위한 값 */
+const toolKey = (tools: AgentToolName[]): string => {
+  const sorted = [...tools].sort();
+  return sorted.join(",");
+};
+
+const sameTools = (left: AgentToolName[], right: AgentToolName[]): boolean =>
+  toolKey(left) === toolKey(right);
+
 /**
- * 새로 만드는 config.jsonc. 저장소에서 찾은 tidy 후보가 하나면 값으로, 여럿이면 주석으로 넣는다.
+ * 새로 만드는 config.jsonc. 고른 AI 도구를 적고, 저장소에서 찾은 tidy 후보가 하나면 값으로,
+ * 여럿이면 주석으로 넣는다.
  */
-const initialConfig = (cwd: string): string => {
+const initialConfig = (cwd: string, tools: AgentToolName[]): string => {
   const candidates = tidyCandidates(cwd);
+  const base = { ...DEFAULT_CONFIG, agentTools: tools };
 
   for (const candidate of candidates) {
     console.log(`  tidy 후보: ${describeCandidate(candidate)}`);
   }
   if (candidates.length === 1) {
-    return renderConfig({ ...DEFAULT_CONFIG, tidy: candidates[0].entries });
+    return renderConfig({ ...base, tidy: candidates[0].entries });
   }
 
-  return renderConfig(DEFAULT_CONFIG, candidates);
+  return renderConfig(base, candidates);
+};
+
+/** 링크 대신 실제 폴더로 남는 경우. 그 폴더의 사본도 원본과 같게 맞춘다 */
+const KEEPS_FOLDER: readonly LinkStatus[] = [
+  "copy",
+  "needs-force",
+  "has-extra",
+];
+
+const LINK_LABEL: Record<Exclude<LinkStatus, "copy">, string> = {
+  linked: "링크 생성",
+  unchanged: "링크 변경 없음",
+  replaced: "실제 폴더를 링크로 바꿈",
+  "needs-force": "실제 폴더. init --force 로 링크로 바꾼다",
+  "has-extra": "SKILL.md 외 파일이 있어 실제 폴더로 둠",
+  foreign: "다른 곳을 가리키는 링크나 파일. 건너뜀",
+};
+
+interface SkillInstall {
+  cwd: string;
+  scaffold: string;
+  /** 고른 도구의 스킬 폴더 */
+  dirs: string[];
+  force: boolean;
+  put: (file: ScaffoldFile) => void;
+}
+
+/** 스킬 원본을 한 폴더에 두고, 다른 도구의 폴더에는 원본을 가리키는 링크를 둔다 */
+const installSkills = ({
+  cwd,
+  scaffold,
+  dirs,
+  force,
+  put,
+}: SkillInstall): void => {
+  const layout = skillLayout(dirs);
+  if (layout === null) return;
+
+  for (const skill of SKILLS) {
+    const src = join(scaffold, SCAFFOLD_SKILLS_DIR, skill, SKILL_FILE);
+    const target = `${layout.source}/${skill}`;
+    put({ src, dest: `${target}/${SKILL_FILE}`, owner: "package" });
+
+    for (const dir of layout.links) {
+      const link = `${dir}/${skill}`;
+      const status = linkSkill({ cwd, link, target, force });
+
+      if (KEEPS_FOLDER.includes(status)) {
+        put({ src, dest: `${link}/${SKILL_FILE}`, owner: "package" });
+      }
+      if (status !== "copy") {
+        console.log(`  ${link} ${LINK_LABEL[status]}`);
+      }
+    }
+  }
 };
 
 const STATUS_LABEL = {
@@ -261,11 +322,16 @@ const STATUS_LABEL = {
 export const init = (args: string[]): void => {
   const cwd = process.cwd();
   const scaffold = scaffoldDir();
-  const tools = parseTools(args);
   const force = args.includes("--force");
 
   if (force) console.log("specthread init --force\n");
   else console.log("specthread init\n");
+
+  const { config: current } = readConfig(cwd);
+  const recorded = current.agentTools;
+  const { tools, source } = resolveAgentTools({ args, cwd, recorded });
+  const toolNames = tools.length > 0 ? tools.join(", ") : "없음";
+  console.log(`  AI 도구: ${toolNames} (${SOURCE_LABEL[source]})`);
 
   const stDir = join(cwd, SPECTHREAD_DIR);
   if (existsSync(stDir)) {
@@ -277,11 +343,21 @@ export const init = (args: string[]): void => {
 
   const configStatus = putFile({
     dest: join(cwd, CONFIG_PATH),
-    content: initialConfig(cwd),
+    content: initialConfig(cwd, tools),
     force,
     owner: "user",
   });
   console.log(`  ${CONFIG_PATH} ${STATUS_LABEL[configStatus]}`);
+
+  // 설정은 사용자 파일이라 고치지 않고 알린다. 기록이 없는 프로젝트는 업데이트 프롬프트가 안내한다
+  const differs = recorded.length > 0 && !sameTools(recorded, tools);
+  if (source === "args" && differs) {
+    const recordedList = formatToolList(recorded);
+    const toolsList = formatToolList(tools);
+    console.log(
+      `    agentTools 가 ${recordedList} 다. 다음 init 에도 쓰려면 ${toolsList} 로 고친다`,
+    );
+  }
 
   // 내용이 바뀐 패키지 파일. 업데이트 프롬프트가 사용자 수정분 확인을 요청한다
   const overwritten: string[] = [];
@@ -314,6 +390,8 @@ export const init = (args: string[]): void => {
   const agents = ensureAgentsMd(cwd, scaffold);
   ensureGitignore(cwd);
 
+  const skillDirs: string[] = [];
+
   for (const name of tools) {
     const { instructionFile, skillsDir } = AGENT_TOOLS[name];
 
@@ -321,18 +399,12 @@ export const init = (args: string[]): void => {
       ensureInstructionFile(cwd, instructionFile);
     }
     addTidyHook(cwd, name);
-    if (skillsDir === undefined) {
-      continue;
-    }
-
-    for (const skill of SKILLS) {
-      put({
-        src: join(scaffold, SCAFFOLD_SKILLS_DIR, skill, "SKILL.md"),
-        dest: `${skillsDir}/${skill}/SKILL.md`,
-        owner: "package",
-      });
+    if (skillsDir !== undefined) {
+      skillDirs.push(skillsDir);
     }
   }
+
+  installSkills({ cwd, scaffold, dirs: skillDirs, force, put });
 
   const { config, unknown } = readConfig(cwd);
   const ctx: UpgradeContext = {
