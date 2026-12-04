@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { ConfigError, loadConfig } from '../config-loader.ts';
+import { ConfigError, loadConfig, readConfig } from '../config-loader.ts';
 import { DEFAULT_CONFIG } from '../config.schema.ts';
 
 const load = (text: string, local?: string) => {
@@ -69,9 +69,23 @@ const problemsOf = (fn: () => unknown) => {
   return [];
 };
 
-test('path 는 키 단위로 합치지 않고 통째로 교체한다', () => {
-  const config = load('{ "path": { "src": ["source/"] } }');
-  assert.deepEqual(config.path, { src: ['source/'] });
+test('path 는 기본값과 합치지 않고 통째로 교체한다', () => {
+  const config = load('{ "path": ["source/"] }');
+  assert.deepEqual(config.path, ['source/']);
+});
+
+test('0.5 까지의 객체 형태 path 는 값만 이어 붙여 읽고, 그 파일을 알린다', () => {
+  const config = load('{ "path": { "docs": ["docs/"], "src": ["source/", "lib/"] } }');
+  assert.deepEqual(config.path, ['docs/', 'source/', 'lib/']);
+
+  const dir = mkdtempSync(join(tmpdir(), 'specthread-'));
+  try {
+    mkdirSync(join(dir, 'specthread'));
+    writeFileSync(join(dir, 'specthread', 'config.jsonc'), '{ "path": { "docs": ["docs/"] } }', 'utf8');
+    assert.deepEqual(readConfig(dir).objectPathFiles, ['specthread/config.jsonc']);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('그 밖의 객체는 키 단위로 합친다', () => {
@@ -141,7 +155,7 @@ test('타입이 틀린 값은 파일과 키를 담아 모두 모아 던진다', 
     [
       'specthread/config.jsonc skipCheck',
       'specthread/config.jsonc features.markers',
-      'specthread/config.local.jsonc path.docs',
+      'specthread/config.local.jsonc path',
     ],
   );
 });
@@ -173,8 +187,8 @@ test('알 수 없는 키는 경고하고 무시한다', () => {
 });
 
 test('경로 값을 정규화한다', () => {
-  const config = load('{ "work": "./docs/plans/", "skipCheck": ["./docs/archive/", { "path": "docs\\\\x/", "only": [] }] }');
-  assert.equal(config.work, 'docs/plans');
+  const config = load('{ "skipRefs": ["./docs/plans/"], "skipCheck": ["./docs/archive/", { "path": "docs\\\\x/", "only": [] }] }');
+  assert.deepEqual(config.skipRefs, ['docs/plans']);
   assert.deepEqual(config.skipCheck, ['docs/archive', { path: 'docs/x', only: [] }]);
 });
 

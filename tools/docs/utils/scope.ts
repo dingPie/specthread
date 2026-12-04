@@ -8,7 +8,7 @@
  */
 import type { SpecthreadConfig } from "../config.schema.ts";
 import { TAIL_NAMES } from "../constants/docs.ts";
-import { DEFAULT_EXCLUDES } from "../constants/paths.ts";
+import { DEFAULT_EXCLUDES, WORK_DIR } from "../constants/paths.ts";
 import type { RuleGroup, RuleId } from "../constants/rules.ts";
 import type { Finding, Heading, IndexedFile, Range } from "../types.ts";
 import { underPath } from "./path-match.ts";
@@ -61,8 +61,7 @@ export const isHeadingLine = (file: IndexedFile, line: number): boolean =>
 export const isDoc = (file: IndexedFile): boolean => file.kind === "doc";
 
 /** 작업 문서인지. 흡수 후 사라지므로 보류 사항 절을 만들지 않는다 */
-export const isWorkDoc = (path: string, config: SpecthreadConfig): boolean =>
-  underPath(path, config.work);
+export const isWorkDoc = (path: string): boolean => underPath(path, WORK_DIR);
 
 /** 참조 절을 생성·검사할 문서인지. skipRefs 경로 아래의 문서는 제외한다 */
 export const wantsRefSection = (file: IndexedFile, config: SpecthreadConfig): boolean =>

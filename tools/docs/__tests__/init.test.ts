@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { CONFIG_PATH, PENDING_PATH, PROJECT_PATH, RULES_PATH } from '../constants/paths.ts';
+import { CONFIG_PATH, PENDING_PATH, RULES_PATH } from '../constants/paths.ts';
 import { cli, makeProject, withTempDir, type Project } from './project-fixture.ts';
 
 const SCAFFOLD_AGENTS = readFileSync(
@@ -46,10 +46,21 @@ test(
   }),
 );
 
+/** 0.5 까지 init 이 설치한 사용자 파일. 0.6 부터 만들지 않는다 */
+const OLD_PROJECT_PATH = 'specthread/project.md';
+
+test(
+  'init 은 project.md 를 만들지 않고, 마커 종류 표는 pending.md 개요에 둔다',
+  withProject((p) => {
+    assert.equal(existsSync(join(p.root, OLD_PROJECT_PATH)), false);
+    assert.ok(p.read(PENDING_PATH).includes('| 종류 | 의미 | 처리자 |'));
+  }),
+);
+
 test(
   '--force 는 패키지 파일만 갱신하고 사용자 파일은 그대로 둔다',
   withProject((p) => {
-    const user = [CONFIG_PATH, PROJECT_PATH, PENDING_PATH];
+    const user = [CONFIG_PATH, OLD_PROJECT_PATH, PENDING_PATH];
     for (const path of [...user, RULES_PATH]) {
       p.write(path, `손으로 고침 ${path}\n`);
     }
@@ -168,12 +179,15 @@ test(
         '}',
       ].join('\n'),
     );
-    p.write(PROJECT_PATH, '이름은 pending.md 다. `config.jsonc` 에서 경로를 override 할 수 있다.\n');
+    p.write(OLD_PROJECT_PATH, '# 프로젝트 고유 값\n');
     p.write('docs/a.md', '# a\n');
 
     const prompt = promptOf(cli(p.root, 'init', '--force').stdout);
 
-    assert.deepEqual(stepNumbers(prompt), [1, 2, 3, 4, 5, 6, 7]);
+    assert.deepEqual(stepNumbers(prompt), [1, 2, 3, 4, 5, 6, 7, 8]);
+    // 객체 형태 path 를 배열로 바꾸게 한다
+    assert.match(prompt, /설정 파일을 0\.6 형식으로 바꿔줘/);
+    assert.match(prompt, /specthread\/config\.jsonc: `path` 를 배열로 바꿔줘/);
     // 옛 설정에는 agentTools 가 없어서 감지한 도구로 추가하게 한다
     assert.match(prompt, /`agentTools` 가 없어.*"agentTools": \["claude"\]/);
     assert.match(prompt, /^1\. 아래 파일을 새 버전으로 덮어썼어.*\n {3}- specthread\/rules\.md$/m);
@@ -181,7 +195,10 @@ test(
     assert.match(prompt, /^ {3}- specthread\/config\.jsonc: rules \(주석\)$/m);
     // 주석으로만 남은 경로 키는 옮길 파일이 없다
     assert.doesNotMatch(prompt, /파일을 옮겨야 해/);
-    assert.match(prompt, new RegExp(`^ {3}- ${PROJECT_PATH}: "\`config\.jsonc\` 에서 경로를 override`, 'm'));
+    // 남은 project.md 는 내용을 옮기고 지울지 묻게 한다. specthread/ 항목을 지울지 판단하기 전에 정리한다
+    const projectStep = prompt.indexOf('`specthread/project.md` 는 이제 쓰지 않아');
+    const configStep = prompt.indexOf('설정 파일을 0.6 형식으로 바꿔줘');
+    assert.ok(projectStep !== -1 && projectStep < configStep);
     assert.match(prompt, /^ {3}- docs\/$/m);
   }),
 );

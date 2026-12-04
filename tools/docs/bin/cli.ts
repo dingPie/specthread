@@ -16,6 +16,7 @@ commands:
   update                         패키지 파일(rules·템플릿·스킬·훅)을 새 버전으로 갱신하고
                                  남은 정리를 위한 업데이트 프롬프트 출력
   check                          문서 정합성 검사 (${ALL_RULE_IDS.length}개 규칙)
+  check --close <plan 문서>      plan 을 닫기 전 남은 확인 항목과 끝나지 않은 단계도 검사
   gen [--write]                  참조 절·목차·보류 사항 요약 생성
   tidy [파일...]                 config 의 tidy 명령 실행 (changed 가 있으면 변경 파일만)
   tidy --all                     모든 tidy 명령을 전체 검사로 실행

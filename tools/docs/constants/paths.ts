@@ -13,13 +13,14 @@ export const LOCAL_CONFIG_PATH = `${SPECTHREAD_DIR}/config.local.jsonc`;
 export const RULES_PATH = `${SPECTHREAD_DIR}/rules.md`;
 /** 보류 사항 정본 */
 export const PENDING_PATH = `${SPECTHREAD_DIR}/pending.md`;
-/** 프로젝트 맥락 문서 */
-export const PROJECT_PATH = `${SPECTHREAD_DIR}/project.md`;
 /** 문서 템플릿 폴더 */
 export const TEMPLATES_DIR = `${SPECTHREAD_DIR}/templates`;
 
+/** 작업 문서 폴더. 스킬과 AGENTS.md 가 이 위치를 직접 적고 있어 설정으로 열어 두지 않는다 */
+export const WORK_DIR = "docs/work";
+
 /** `path` 와 관계없이 항상 색인한다. 이 파일들을 읽는 검사가 스캔 범위에 좌우되지 않게 한다 */
-export const CONVENTION_FILES = [RULES_PATH, PENDING_PATH, PROJECT_PATH] as const;
+export const CONVENTION_FILES = [RULES_PATH, PENDING_PATH] as const;
 
 /**
  * 항상 검사·생성에서 뺀다. 색인에는 남는다.

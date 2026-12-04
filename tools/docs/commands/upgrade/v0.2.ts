@@ -1,15 +1,9 @@
 /**
  * 0.2 에서 바뀐 것: AGENTS.md 구분 표식, 스킬 경로, 규약 경로 고정과 설정 키 정리, 사용자 파일 문구.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
-import type { ConfigKey } from "../../config-loader.ts";
-import {
-  CONFIG_PATH,
-  LOCAL_CONFIG_PATH,
-  PENDING_PATH,
-  PROJECT_PATH,
-} from "../../constants/paths.ts";
+import { PENDING_PATH } from "../../constants/paths.ts";
 import { AGENTS_SECTION } from "../../constants/scaffold.ts";
 import {
   bullets,
@@ -17,6 +11,7 @@ import {
   type UpgradeContext,
   type VersionUpgrade,
 } from "./context.ts";
+import { findRemovedKeys, removedKeyStep } from "./removed-keys.ts";
 
 /** 0.1 이 표식 없이 만든 AGENTS.md 인지. init 이 쓰기 전에 호출해서 그 파일은 건드리지 않는다 */
 export const isLegacyAgents = (content: string): boolean =>
@@ -35,58 +30,22 @@ const REMOVED_KEYS = new Set([
 /** 규약 파일 경로를 정하던 키. 값을 적어 썼다면 파일을 옮겨야 한다 */
 const PATH_KEYS = new Set(["rules", "pending", "project"]);
 
-interface RemovedEntry extends ConfigKey {
-  /** 주석으로만 남아 있는지 */
-  commented: boolean;
-}
+/** 0.2 의 제거된 키 단계. 규약 파일 경로를 값으로 적어 썼다면 파일을 옮겨야 한다고 덧붙인다 */
+const removedKeySteps = (ctx: UpgradeContext): Step[] => {
+  const removed = findRemovedKeys(ctx, REMOVED_KEYS);
+  if (removed.length === 0) return [];
 
-/** 기본값을 주석으로 적어 둔 설정 파일에 남은 제거된 키 */
-const commentedKeys = (text: string): string[] => {
-  const inComment = (key: string): boolean => {
-    const name = key.slice(key.lastIndexOf(".") + 1);
-    return new RegExp(`^\\s*//.*"${name}"\\s*:`, "m").test(text);
-  };
-  return [...REMOVED_KEYS].filter(inComment);
-};
-
-const removedKeys = (ctx: UpgradeContext): RemovedEntry[] => {
-  const live = ctx.unknownKeys.filter((k) => REMOVED_KEYS.has(k.key));
-  const out: RemovedEntry[] = live.map((k) => ({ ...k, commented: false }));
-
-  for (const file of [CONFIG_PATH, LOCAL_CONFIG_PATH]) {
-    const abs = join(ctx.root, file);
-    if (!existsSync(abs)) {
-      continue;
-    }
-    for (const key of commentedKeys(readFileSync(abs, "utf8"))) {
-      const listed = out.some((r) => r.file === file && r.key === key);
-      if (!listed) {
-        out.push({ file, key, commented: true });
-      }
-    }
-  }
-  return out;
-};
-
-const formatRemoved = (r: RemovedEntry): string => {
-  const note = r.commented ? " (주석)" : "";
-  return `${r.file}: ${r.key}${note}`;
-};
-
-const removedKeyStep = (removed: RemovedEntry[]): Step => {
-  const step = [
-    "설정 파일에서 제거된 키를 지워줘. 주석으로만 남은 키는 그 설명 주석까지 지워줘.",
-    ...bullets(removed.map(formatRemoved)),
-  ];
-
-  const pathKeyInUse = removed.some((r) => !r.commented && PATH_KEYS.has(r.key));
+  const step = removedKeyStep(removed);
+  const pathKeyInUse = removed.some(
+    (entry) => !entry.commented && PATH_KEYS.has(entry.key),
+  );
   if (pathKeyInUse) {
     step.push(
       "`rules`·`pending`·`project` 에 경로를 적어 쓰고 있었다면 지우지 말고 먼저 알려줘. " +
         "이 파일들은 이제 `specthread/` 아래로 위치가 고정돼서 파일을 옮겨야 해.",
     );
   }
-  return step;
+  return [step];
 };
 
 const steps = (ctx: UpgradeContext): Step[] => {
@@ -114,10 +73,7 @@ const steps = (ctx: UpgradeContext): Step[] => {
     ]);
   }
 
-  const removed = removedKeys(ctx);
-  if (removed.length > 0) {
-    out.push(removedKeyStep(removed));
-  }
+  out.push(...removedKeySteps(ctx));
 
   return out;
 };
@@ -126,11 +82,6 @@ export const v0_2: VersionUpgrade = {
   version: "0.2",
   steps,
   staleText: [
-    {
-      file: PROJECT_PATH,
-      before: "`config.jsonc` 에서 경로를 override 할 수 있다.",
-      after: "경로는 `specthread/pending.md` 고정이다.",
-    },
     {
       file: PENDING_PATH,
       before:

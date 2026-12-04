@@ -12,7 +12,11 @@ import { parseMarkdown, parseMarkers } from "./parse.ts";
 import { walkFiles } from "./walk.ts";
 import { makeRefContext, parseSectionRefs } from "./resolve.ts";
 import type { DocIndex, FileKind, IndexedFile } from "../types.ts";
-import type { FileKindsConfig, SpecthreadConfig } from "../config.schema.ts";
+import type {
+  FileKindsConfig,
+  PathConfig,
+  SpecthreadConfig,
+} from "../config.schema.ts";
 
 /** config.fileKinds 에서 확장자 → kind 역매핑을 만든다 */
 export const buildExtMap = (kinds: FileKindsConfig): Map<string, FileKind> => {
@@ -45,7 +49,7 @@ const kindFromPath = (file: string, extMap: Map<string, FileKind>): FileKind | n
  */
 const collectTargets = (
   root: string,
-  pathConfig: Record<string, string[]>,
+  pathConfig: PathConfig,
   extMap: Map<string, FileKind>,
 ): { path: string; kind: FileKind }[] => {
   const out: { path: string; kind: FileKind }[] = [];
@@ -60,7 +64,7 @@ const collectTargets = (
     out.push({ path: rel, kind });
   };
 
-  const entries = [...Object.values(pathConfig).flat(), ...CONVENTION_FILES];
+  const entries = [...pathConfig, ...CONVENTION_FILES];
   for (const entry of entries) {
     const abs = join(root, entry);
     if (!existsSync(abs)) continue;

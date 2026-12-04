@@ -195,9 +195,9 @@ const inspectPendingSection = (index: DocIndex): Finding[] => {
   for (const file of index.files.values()) {
     if (file.path === PENDING_PATH || file.pendingSection === null) continue;
     // 작업 문서는 생성 대상이 아니다 (pendingSectionBlock 과 같은 조건).
-    if (isWorkDoc(file.path, index.config)) continue;
+    if (isWorkDoc(file.path)) continue;
 
-    const expected = pendingSectionBlock(file, byTarget, index);
+    const expected = pendingSectionBlock(file, byTarget);
     const actual = file.lines.slice(file.pendingSection.start - 1, file.pendingSection.end);
     const count = (lines: string[]) => lines.filter((l) => l.startsWith('- [`')).length;
 

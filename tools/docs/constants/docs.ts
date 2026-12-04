@@ -19,3 +19,14 @@ export const TAIL = {
 } as const;
 
 export const TAIL_NAMES = [TAIL.REFS, TAIL.PENDING, TAIL.CHANGELOG] as const;
+
+/**
+ * plan 템플릿(`templates/plan.md`)의 절과 열 이름. `check --close` 가 이 이름으로 표를 찾는다.
+ * 템플릿과 어긋나면 표를 찾지 못해 검사가 지나가므로, 패키지 테스트가 템플릿과 대조한다.
+ */
+export const PLAN_CONFIRM = { SECTION: '확인 필요', ITEM: '항목' } as const;
+
+export const PLAN_STEPS = { SECTION: '작업 단계', TASK: '작업', STATUS: '상태' } as const;
+
+/** plan 을 닫을 수 있는 작업 단계 상태 */
+export const CLOSED_STEP_STATUSES: readonly string[] = ['완료', '건너뜀'];

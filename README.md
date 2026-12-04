@@ -5,7 +5,7 @@
 스펙 문서에 현재 상태만 남기고, 그 규칙을 코드로 검사하는 Spec-Driven Development(SDD) 도구입니다.
 
 - **현재 상태만 담는 스펙**: 이번 작업에서 하지 않는 것은 `pending.md` 로, 지난 이력은 변경 이력과 git 으로 분리. 이 원칙을 규칙으로 검사
-- **코드로 하는 검사**: 목차·참조 절은 자동 생성하고, 링크·절 참조를 포함한 29개 문서 규칙을 검사. CI 에서 종료 코드로 판정
+- **코드로 하는 검사**: 목차·참조 절은 자동 생성하고, 링크·절 참조를 포함한 31개 문서 규칙을 검사. CI 에서 종료 코드로 판정
 - **린터·포매터 연결**: 저장소에 있는 린터·포매터를 `specthread tidy` 로 실행하고, AI 에이전트가 코드를 고칠 때마다 훅으로 실행
 - **기본 작업 흐름**: spec·plan 템플릿과 AI 에이전트용 `AGENTS.md`·스킬로 계획 → 구현 → spec 반영
 
@@ -40,7 +40,6 @@ npx specthread check
 specthread/
   config.jsonc     설정
   rules.md         문서 형식 규칙
-  project.md       설정값의 맥락과 근거
   pending.md       보류 사항 정본
   templates/       spec·plan 문서 골격
 AGENTS.md          AI 도구 진입점
@@ -70,16 +69,17 @@ npx specthread update
 npx specthread init          # 프로젝트 초기화
 npx specthread update        # 새 버전으로 갱신
 npx specthread check         # 문서 검사
+npx specthread check --close docs/work/<name>.md   # plan 종료 전 검사
 npx specthread gen           # 생성 결과 미리보기
 npx specthread gen --write   # 생성 결과 적용
 npx specthread tidy          # 린터·포매터 실행
 npx specthread tidy --all    # 모든 항목을 전체 검사로 실행
 ```
 
-- `check`: 지적이 있으면 종료 코드 1, 설정을 읽지 못하면 2
+- `check`: 지적이 있으면 종료 코드 1, 설정을 읽지 못하면 2. `--close` 는 plan 문서에 남은 확인 항목과 끝나지 않은 작업 단계도 검사하고, `/plan-close` 가 실행
 - `gen`: 목차, 참조 절, 보류 사항 목록 생성. `--write` 없이는 바뀔 파일 목록만 출력
 - `tidy`: `config.jsonc` 의 `tidy` 명령을 차례로 실행. 하나라도 실패하면 종료 코드 1
-- `update`: 패키지 파일(규칙·템플릿·스킬·훅) 갱신. `config.jsonc`, `project.md`, `pending.md` 는 덮어쓰지 않음. 프로젝트 루트에서 실행. `init --force` 도 같은 동작
+- `update`: 패키지 파일(규칙·템플릿·스킬·훅) 갱신. `config.jsonc`, `pending.md` 는 덮어쓰지 않음. 프로젝트 루트에서 실행. `init --force` 도 같은 동작
 
 규칙 전체와 규칙 ID 는 [`rules.md`](https://github.com/dingPie/specthread/blob/main/scaffold/rules.md) 에 있습니다. `init` 이 같은 파일을 `specthread/rules.md` 로 설치합니다.
 
@@ -154,17 +154,18 @@ AI 에이전트가 파일을 고친 뒤(편집 후 훅)와 응답을 마칠 때(
 
 ```jsonc
 {
-  "path": {
-    "docs": ["docs/"],
-    "source": ["src/"]
-  },
+  "path": ["docs/", "src/"],
   "markers": {
     "types": ["system", "design"]
-  }
+  },
+  "skipCheck": [
+    // 초기 구상을 보관하는 폴더라 현행 문서 검사에서 뺀다
+    "docs/archive/"
+  ]
 }
 ```
 
-`path` 는 기본값과 합치지 않고 교체되므로 `docs/` 도 함께 적습니다. 개인 설정은 `specthread/config.local.jsonc` 에 둡니다.
+`path` 는 기본값과 합치지 않고 교체되므로 `docs/` 도 함께 적습니다. 값을 정한 이유는 그 값 옆에 주석으로 남깁니다. 개인 설정은 `specthread/config.local.jsonc` 에 둡니다.
 
 <br />
 
