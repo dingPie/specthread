@@ -195,8 +195,10 @@ test(
     assert.match(prompt, /^ {3}- specthread\/config\.jsonc: rules \(주석\)$/m);
     // 주석으로만 남은 경로 키는 옮길 파일이 없다
     assert.doesNotMatch(prompt, /파일을 옮겨야 해/);
-    // 남은 project.md 는 내용을 옮기고 지울지 묻게 한다
-    assert.match(prompt, /`specthread\/project\.md` 는 이제 쓰지 않아/);
+    // 남은 project.md 는 내용을 옮기고 지울지 묻게 한다. specthread/ 항목을 지울지 판단하기 전에 정리한다
+    const projectStep = prompt.indexOf('`specthread/project.md` 는 이제 쓰지 않아');
+    const configStep = prompt.indexOf('설정 파일을 0.6 형식으로 바꿔줘');
+    assert.ok(projectStep !== -1 && projectStep < configStep);
     assert.match(prompt, /^ {3}- docs\/$/m);
   }),
 );

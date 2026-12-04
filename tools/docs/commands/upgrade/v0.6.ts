@@ -156,8 +156,8 @@ const projectSteps = (ctx: UpgradeContext): Step[] => {
 const steps = (ctx: UpgradeContext): Step[] => [
   ...confirmTableSteps(ctx),
   ...removedKeySteps(ctx),
-  ...configSteps(ctx),
   ...projectSteps(ctx),
+  ...configSteps(ctx),
 ];
 
 export const v0_6: VersionUpgrade = {
