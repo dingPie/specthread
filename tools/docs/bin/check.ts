@@ -1,13 +1,16 @@
 /**
- * 문서 검사기 진입점. `specthread check`
+ * 문서 검사기 진입점. `specthread check [--close <plan 문서>]`
  */
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
-import type { PathConfig } from '../config.schema.ts';
+import { join, relative, resolve } from 'node:path';
+import type { PathConfig, SpecthreadConfig } from '../config.schema.ts';
+import { EXIT } from '../constants/exit.ts';
 import { runCheck } from '../run-check.ts';
+import type { DocIndex, IndexedFile } from '../types.ts';
 import { normalizeConfigPath, underPath } from '../utils/path-match.ts';
 import { buildIndex } from '../utils/scan.ts';
 import { report } from '../utils/report.ts';
+import { isWorkDoc } from '../utils/scope.ts';
 import { openProject } from './open-project.ts';
 
 /**
@@ -26,8 +29,53 @@ const pathCounts = (root: string, path: PathConfig, files: string[]): string => 
   return `검사 경로 ${parts.join(' / ')}`;
 };
 
+const fail = (message: string): never => {
+  console.error(`[specthread] ${message}`);
+  process.exit(EXIT.FAILURE);
+};
+
+/** `--close` 다음 인자. 옵션이 없으면 null */
+const closeArg = (argv: string[]): string | null => {
+  const flagIndex = argv.indexOf('--close');
+  if (flagIndex === -1) return null;
+
+  const value = argv[flagIndex + 1];
+  if (value === undefined || value.startsWith('--')) {
+    return fail('--close 다음에 닫을 plan 문서 경로를 적는다');
+  }
+  return value;
+};
+
+interface CloseInput {
+  root: string;
+  config: SpecthreadConfig;
+  index: DocIndex;
+  arg: string;
+}
+
+/** 종료 검사할 plan 문서. 없거나 작업 문서 폴더 밖이면 실행 실패로 끝낸다 */
+const closeTarget = ({ root, config, index, arg }: CloseInput): IndexedFile => {
+  const absolute = resolve(process.cwd(), arg);
+  const fromRoot = relative(root, absolute);
+  const path = normalizeConfigPath(fromRoot);
+
+  if (!existsSync(absolute)) return fail(`plan 문서가 없다 - ${arg}`);
+  if (!isWorkDoc(path, config)) return fail(`작업 문서 폴더(${config.work}) 밖의 문서다 - ${path}`);
+
+  const file = index.files.get(path);
+  if (file === undefined) return fail(`검사 경로(config.path)에 없는 문서다 - ${path}`);
+  return file;
+};
+
 const { root, config } = openProject();
 const index = buildIndex(root, config);
+const args = process.argv.slice(2);
+const close = closeArg(args);
+
+let closeFile: IndexedFile | undefined;
+if (close !== null) {
+  closeFile = closeTarget({ root, config, index, arg: close });
+}
 
 // 색인 규모를 먼저 찍는다. 지적 수만 보면 검사가 실제로 대상을 훑었는지 알 수 없다
 const counts = { doc: 0, source: 0 };
@@ -60,5 +108,9 @@ const summary = {
     `인라인 억제 ${ignoredLines}`,
   ],
 };
+if (closeFile !== undefined) {
+  summary.lines.push(`종료 검사 ${closeFile.path}`);
+}
 
-process.exit(report(runCheck(index), summary));
+const findings = runCheck(index, closeFile);
+process.exit(report(findings, summary));

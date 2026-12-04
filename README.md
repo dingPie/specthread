@@ -5,7 +5,7 @@
 스펙 문서에 현재 상태만 남기고, 그 규칙을 코드로 검사하는 Spec-Driven Development(SDD) 도구입니다.
 
 - **현재 상태만 담는 스펙**: 이번 작업에서 하지 않는 것은 `pending.md` 로, 지난 이력은 변경 이력과 git 으로 분리. 이 원칙을 규칙으로 검사
-- **코드로 하는 검사**: 목차·참조 절은 자동 생성하고, 링크·절 참조를 포함한 29개 문서 규칙을 검사. CI 에서 종료 코드로 판정
+- **코드로 하는 검사**: 목차·참조 절은 자동 생성하고, 링크·절 참조를 포함한 31개 문서 규칙을 검사. CI 에서 종료 코드로 판정
 - **린터·포매터 연결**: 저장소에 있는 린터·포매터를 `specthread tidy` 로 실행하고, AI 에이전트가 코드를 고칠 때마다 훅으로 실행
 - **기본 작업 흐름**: spec·plan 템플릿과 AI 에이전트용 `AGENTS.md`·스킬로 계획 → 구현 → spec 반영
 
@@ -70,13 +70,14 @@ npx specthread update
 npx specthread init          # 프로젝트 초기화
 npx specthread update        # 새 버전으로 갱신
 npx specthread check         # 문서 검사
+npx specthread check --close docs/work/<name>.md   # plan 종료 전 검사
 npx specthread gen           # 생성 결과 미리보기
 npx specthread gen --write   # 생성 결과 적용
 npx specthread tidy          # 린터·포매터 실행
 npx specthread tidy --all    # 모든 항목을 전체 검사로 실행
 ```
 
-- `check`: 지적이 있으면 종료 코드 1, 설정을 읽지 못하면 2
+- `check`: 지적이 있으면 종료 코드 1, 설정을 읽지 못하면 2. `--close` 는 plan 문서에 남은 확인 항목과 끝나지 않은 작업 단계도 검사하고, `/plan-close` 가 실행
 - `gen`: 목차, 참조 절, 보류 사항 목록 생성. `--write` 없이는 바뀔 파일 목록만 출력
 - `tidy`: `config.jsonc` 의 `tidy` 명령을 차례로 실행. 하나라도 실패하면 종료 코드 1
 - `update`: 패키지 파일(규칙·템플릿·스킬·훅) 갱신. `config.jsonc`, `project.md`, `pending.md` 는 덮어쓰지 않음. 프로젝트 루트에서 실행. `init --force` 도 같은 동작

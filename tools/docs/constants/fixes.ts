@@ -36,6 +36,10 @@ export const FIX: Record<RuleId, string> = {
   [RULE.PENDING.SUMMARY_STALE]: GEN,
   [RULE.PENDING.SECTION_STALE]: GEN,
 
+  [RULE.PLAN.UNANSWERED]:
+    '사용자에게 물어 확정하면 본문에, 이번 작업에서 하지 않기로 하면 다루지 않는 항목에 반영하고 행을 지운다',
+  [RULE.PLAN.UNFINISHED_STEP]: '단계를 끝내고 `완료` 로 바꾸거나, 사용자와 정해 `건너뜀` 으로 바꾼다',
+
   [RULE.REFERENCE.MISSING]: GEN,
   [RULE.REFERENCE.STALE]: GEN,
 

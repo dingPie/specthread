@@ -59,6 +59,12 @@ export const RULE = {
     /** 문서의 보류 사항 절이 관리 문서 백링크와 어긋난다. 절이 없는 문서는 대상 밖 */
     SECTION_STALE: 'pending/section-stale',
   },
+  PLAN: {
+    /** 닫으려는 plan 의 확인 필요 표에 행이 남았다 */
+    UNANSWERED: 'plan/unanswered',
+    /** 닫으려는 plan 에 `완료`·`건너뜀` 이 아닌 작업 단계가 있다 */
+    UNFINISHED_STEP: 'plan/unfinished-step',
+  },
   REFERENCE: {
     /** 참조 절이 없다 */
     MISSING: 'reference/missing',
