@@ -8,7 +8,6 @@ import {
   CONFIG_PATH,
   LOCAL_CONFIG_PATH,
   PENDING_PATH,
-  PROJECT_PATH,
   RULES_PATH,
   SPECTHREAD_DIR,
   TEMPLATES_DIR,
@@ -386,7 +385,6 @@ const install = ({ cwd, args, force, title }: InstallInput): void => {
   // scaffold 원본은 고정 경로와 같은 파일 이름을 쓴다
   const docs: [string, Owner][] = [
     [RULES_PATH, "package"],
-    [PROJECT_PATH, "user"],
     [PENDING_PATH, "user"],
   ];
   for (const [dest, owner] of docs) {
@@ -420,11 +418,12 @@ const install = ({ cwd, args, force, title }: InstallInput): void => {
 
   installSkills({ cwd, scaffold, dirs: skillDirs, force, put });
 
-  const { config, unknown } = readConfig(cwd);
+  const { config, unknown, objectPathFiles } = readConfig(cwd);
   const ctx: UpgradeContext = {
     root: cwd,
     config,
     unknownKeys: unknown,
+    objectPathFiles,
     agents,
     overwritten,
     // 이전 버전은 Claude 스킬만 설치했다. 업데이트 감지는 그 경로를 본다
@@ -433,7 +432,7 @@ const install = ({ cwd, args, force, title }: InstallInput): void => {
 
   if (force) {
     console.log(
-      `\n패키지 파일만 갱신한다. ${CONFIG_PATH}, ${PROJECT_PATH}, ${PENDING_PATH} 는 그대로 둔다.`,
+      `\n패키지 파일만 갱신한다. ${CONFIG_PATH}, ${PENDING_PATH} 는 그대로 둔다.`,
     );
     console.log(`\n${PROMPT_START}`);
     console.log(renderUpgradePrompt(ctx));

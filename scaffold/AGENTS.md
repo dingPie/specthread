@@ -35,7 +35,6 @@ Spec-Driven Development (SDD) 템플릿. 문서가 단일 진실 원천이고 �
 | 경로                    | 역할                               |
 | ----------------------- | ---------------------------------- |
 | `specthread/rules.md`   | 문서 형식 규칙 (코어)              |
-| `specthread/project.md` | 설정값의 맥락과 프로젝트 고유 설명 |
 | `specthread/pending.md` | 보류 사항 정본                   |
 
 `docs/` 안 문서는 §5 를 따라 쓰고 `npx specthread check` 로 형식을 확인한다. 지적의 해결 방법으로 부족하면 `rules.md` 에서 그 규칙 ID 의 절을 읽는다.
@@ -55,7 +54,7 @@ Markdown 문서     본문에 `PENDING::design::slug` 인용
 - 형식·검사 규칙: `rules.md` §4
 - 종류 값: `config.markers.types` (`system` 은 코어 예약)
 - 시점 라벨: `config.markers.timepoints`
-- 종류별 맥락·처리자: `project.md` §2
+- 종류별 의미·처리자: `pending.md` §1
 
 ## 5. 문서 작성 컨벤션
 

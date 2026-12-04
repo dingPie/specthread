@@ -6,7 +6,6 @@ import { join } from "node:path";
 import { TAIL } from "../../constants/docs.ts";
 import {
   PENDING_PATH,
-  PROJECT_PATH,
   TEMPLATES_DIR,
 } from "../../constants/paths.ts";
 import type { Heading } from "../../types.ts";
@@ -84,21 +83,6 @@ export const v0_3: VersionUpgrade = {
   version: "0.3",
   steps,
   staleText: [
-    {
-      file: PROJECT_PATH,
-      before: "## 2. 마커와 미확정 사항",
-      after: "## 2. 마커와 보류 사항",
-    },
-    {
-      file: PROJECT_PATH,
-      before: "[`rules.md` §4](./rules.md#4-미확정-관리)",
-      after: "[`rules.md` §4](./rules.md#4-보류-관리)",
-    },
-    {
-      file: PROJECT_PATH,
-      before: "### 2-2. 미확정 사항 파일",
-      after: "### 2-2. 보류 사항 파일",
-    },
     {
       file: PENDING_PATH,
       before:

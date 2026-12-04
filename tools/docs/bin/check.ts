@@ -3,8 +3,9 @@
  */
 import { existsSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import type { PathConfig, SpecthreadConfig } from '../config.schema.ts';
+import type { PathConfig } from '../config.schema.ts';
 import { EXIT } from '../constants/exit.ts';
+import { WORK_DIR } from '../constants/paths.ts';
 import { runCheck } from '../run-check.ts';
 import type { DocIndex, IndexedFile } from '../types.ts';
 import { normalizeConfigPath, underPath } from '../utils/path-match.ts';
@@ -13,14 +14,20 @@ import { report } from '../utils/report.ts';
 import { isWorkDoc } from '../utils/scope.ts';
 import { openProject } from './open-project.ts';
 
+interface PathCountInput {
+  root: string;
+  path: PathConfig;
+  files: string[];
+}
+
 /**
  * `config.path` 의 경로마다 색인한 파일 수. 없는 경로는 `없음` 으로 낸다.
  *
  * 규약 파일은 `path` 와 관계없이 색인되므로 전체 문서 수로는 `path` 가 틀린 것을 알 수 없다.
  * 새 프로젝트에는 `docs/` 가 아직 없을 수 있어서 실패로 처리하지 않고 표시만 한다.
  */
-const pathCounts = (root: string, path: PathConfig, files: string[]): string => {
-  const entries = [...new Set(Object.values(path).flat())];
+const pathCounts = ({ root, path, files }: PathCountInput): string => {
+  const entries = [...new Set(path)];
   const parts = entries.map((entry) => {
     if (!existsSync(join(root, entry))) return `${entry} 없음`;
     const base = normalizeConfigPath(entry);
@@ -48,19 +55,18 @@ const closeArg = (argv: string[]): string | null => {
 
 interface CloseInput {
   root: string;
-  config: SpecthreadConfig;
   index: DocIndex;
   arg: string;
 }
 
 /** 종료 검사할 plan 문서. 없거나 작업 문서 폴더 밖이면 실행 실패로 끝낸다 */
-const closeTarget = ({ root, config, index, arg }: CloseInput): IndexedFile => {
+const closeTarget = ({ root, index, arg }: CloseInput): IndexedFile => {
   const absolute = resolve(process.cwd(), arg);
   const fromRoot = relative(root, absolute);
   const path = normalizeConfigPath(fromRoot);
 
   if (!existsSync(absolute)) return fail(`plan 문서가 없다 - ${arg}`);
-  if (!isWorkDoc(path, config)) return fail(`작업 문서 폴더(${config.work}) 밖의 문서다 - ${path}`);
+  if (!isWorkDoc(path)) return fail(`작업 문서 폴더(${WORK_DIR}) 밖의 문서다 - ${path}`);
 
   const file = index.files.get(path);
   if (file === undefined) return fail(`검사 경로(config.path)에 없는 문서다 - ${path}`);
@@ -74,7 +80,7 @@ const close = closeArg(args);
 
 let closeFile: IndexedFile | undefined;
 if (close !== null) {
-  closeFile = closeTarget({ root, config, index, arg: close });
+  closeFile = closeTarget({ root, index, arg: close });
 }
 
 // 색인 규모를 먼저 찍는다. 지적 수만 보면 검사가 실제로 대상을 훑었는지 알 수 없다
@@ -98,11 +104,12 @@ for (const f of index.files.values()) {
   ignoredLines += f.ignored.size;
 }
 
+const indexedPaths = [...index.files.keys()];
 const summary = {
   title: '색인',
   lines: [
     `문서 ${counts.doc} / 소스 ${counts.source}`,
-    pathCounts(root, config.path, [...index.files.keys()]),
+    pathCounts({ root, path: config.path, files: indexedPaths }),
     `헤딩 ${headings} / 링크 ${links} / 절 참조 ${sectionRefs}`,
     `마커 ${markers} / 보류 항목 ${pendingItems}`,
     `인라인 억제 ${ignoredLines}`,

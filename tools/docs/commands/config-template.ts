@@ -5,7 +5,30 @@
  * 한쪽만 고쳐도 아무 곳에서도 드러나지 않는다.
  */
 import type { SpecthreadConfig, TidyEntry } from "../config.schema.ts";
+import { PENDING_PATH } from "../constants/paths.ts";
 import type { TidyCandidate } from "../tidy-detect.ts";
+
+/** 검사 경로 블록의 설명. 업그레이드 단계가 옛 설명을 이 문구로 바꾸게 한다 */
+export const PATH_COMMENT = [
+  "── 검사 경로 ───────────────────────────────────────────────────",
+  "check·gen 이 읽는 경로. 디렉터리면 하위 파일 전체, 파일이면 그 파일만 읽는다.",
+  "적으면 기본값을 통째로 교체한다. 기본값 docs/ 를 유지하려면 함께 적는다.",
+  "specthread/ 의 rules·pending 은 여기 없어도 항상 읽는다.",
+  'check 의 색인 요약에 경로마다 파일 수가 나오고, 없는 경로는 "없음" 으로 표시된다.',
+  '예: ["docs/", "client/src/", "data/", "CLAUDE.md"]',
+];
+
+/** 머리 설명에 더하는 줄. 설정값의 이유는 따로 문서를 두지 않고 값 옆 주석에 적는다 */
+export const REASON_COMMENT = "값을 정한 이유는 그 값 옆에 주석으로 남긴다.";
+
+/** `markers.types` 설명에 더하는 줄 */
+export const MARKER_TYPES_COMMENT = `종류의 의미와 처리자는 ${PENDING_PATH} 개요에 적는다.`;
+
+/** 같은 들여쓰기의 주석 줄로 만든다 */
+const commentLines = (lines: string[], indent: string): string => {
+  const commented = lines.map((line) => `${indent}// ${line}`);
+  return commented.join("\n");
+};
 
 /** 한 줄이 너무 길어지지 않게 확장자를 묶는다. 항목 추가 시 뒤쪽만 흐른다 */
 const wrapList = (items: string[], indent: string, width = 72): string => {
@@ -82,6 +105,7 @@ export const renderConfig = (
 ): string => `{
   // ── specthread 설정 ──────────────────────────────────────────────
   // 생략한 키는 기본값이 적용된다. 개인 설정은 config.local.jsonc (gitignore 대상).
+  // ${REASON_COMMENT}
 
   // ── AI 도구 ──────────────────────────────────────────────────────
   // init 이 지시 파일·스킬·훅을 만들고 갱신할 도구. claude, codex, antigravity 중에서 고른다.
@@ -99,19 +123,8 @@ ${wrapList(c.fileKinds.source, "      ")}
     ]
   },
 
-  // ── 스캔 대상 경로 ───────────────────────────────────────────────
-  // 자유 KV. 키는 용도 라벨, 값은 경로 배열.
-  // 디렉터리면 재귀 스캔, 파일이면 직접 로드.
-  // 적으면 기본값을 통째로 교체한다 (키 단위로 합치지 않는다).
-  // specthread/ 의 rules·pending·project 는 여기 없어도 항상 읽는다.
-  // check 의 색인 요약에 경로마다 파일 수가 나오고, 없는 경로는 "없음" 으로 표시된다.
-  // 예: "source": ["client/src/"], "data": ["data/"]
-  //     "meta": ["CLAUDE.md", "AGENTS.md"]
-  "path": {
-${Object.entries(c.path)
-  .map(([k, v]) => `    "${k}": ${inlineList(v)}`)
-  .join(",\n")}
-  },
+${commentLines(PATH_COMMENT, "  ")}
+  "path": ${inlineList(c.path)},
 
   // ── 기능 플래그 ──────────────────────────────────────────────────
   // 기능 단위 on/off. 개별 규칙이 아닌 기능 묶음으로 제어한다.
@@ -134,6 +147,7 @@ ${tidyBody(c.tidy, candidates)}
   "markers": {
     // 마커 종류. "system" 은 코어 예약, 나머지는 프로젝트 정의.
     // 여기 없는 종류의 마커·항목은 marker/unknown-type 으로 지적한다.
+    // ${MARKER_TYPES_COMMENT}
     // 예: ["system", "design", "balance", "deps"]
     "types": ${inlineList(c.markers.types)},
     // 처리 시점 라벨. 마일스톤 등. 비어 있으면 해결 예정 라벨을 검사하지 않는다.
@@ -156,9 +170,5 @@ ${tidyBody(c.tidy, candidates)}
   // ── 참조 절 생성 제외 (기본값: []) ──────────────────────────────
   // 이 경로 아래의 문서에는 참조 절을 생성하지 않는다.
   // "skipRefs": ["CLAUDE.md", "docs/drafts/"]
-
-  // ── 작업 문서 폴더 (기본값: "${c.work}/") ─────────────────────────
-  // 흡수 후 지우는 계획 문서. 보류 사항 절을 만들지 않는다.
-  // "work": "${c.work}/"
 }
 `;

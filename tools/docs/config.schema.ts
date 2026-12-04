@@ -33,18 +33,14 @@ export interface FileKindsConfig {
 // ---------------------------------------------------------------------------
 
 /**
- * 프로젝트 경로. 자유 KV - 키는 용도 라벨, 값은 경로 배열.
- * 디렉터리면 재귀 스캔, 파일이면 직접 로드. 파싱 전략은 확장자로 결정.
+ * 검사 경로. 디렉터리면 재귀 스캔, 파일이면 직접 로드. 파일 종류는 확장자로 정한다.
  *
- * 병합 시 객체 전체를 교체한다. 키 단위로 병합하면 기본 키를 생략으로 지울 수 없다.
- * 규약 파일 (`constants/paths.ts`) 은 여기 적지 않아도 항상 색인한다.
+ * 다른 배열처럼 병합하지 않고 교체한다. 규약 파일 (`constants/paths.ts`) 은 여기 적지 않아도 항상 색인한다.
+ * 0.5 까지의 객체 형태(`{ "docs": ["docs/"] }`)는 로더가 값만 이어 붙여 읽는다.
  *
- * 예:
- *   "docs": ["docs/"]                          - docs-only 프로젝트
- *   "source": ["client/src/"], "data": ["data/"] - 소스+데이터
- *   "meta": ["CLAUDE.md", "AGENTS.md"]          - 루트의 개별 파일
+ * 예: ["docs/", "client/src/", "data/", "CLAUDE.md"]
  */
-export type PathConfig = Record<string, string[]>;
+export type PathConfig = string[];
 
 // ---------------------------------------------------------------------------
 // 기능 플래그
@@ -152,9 +148,6 @@ export interface SpecthreadConfig {
   skipCheck: (string | SkipCheckEntry)[];
   /** 참조 절을 만들지 않을 경로. 경로 아래 (디렉터리 경계) 의 문서에 적용한다 */
   skipRefs: string[];
-
-  /** 작업 문서 폴더. 흡수 후 사라지므로 보류 사항 절 생성·검사에서 뺀다 */
-  work: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -169,9 +162,7 @@ export const DEFAULT_FILE_KINDS: FileKindsConfig = {
 
 export const DEFAULT_CONFIG: SpecthreadConfig = {
   agentTools: [],
-  path: {
-    docs: ["docs/"],
-  },
+  path: ["docs/"],
   fileKinds: DEFAULT_FILE_KINDS,
   features: {
     markers: true,
@@ -186,5 +177,4 @@ export const DEFAULT_CONFIG: SpecthreadConfig = {
   ignoreDocNames: [],
   skipCheck: [],
   skipRefs: [],
-  work: "docs/work",
 };

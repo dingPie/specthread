@@ -152,9 +152,6 @@ type Check = (v: unknown) => string | null;
 const stringArray: Check = (v) =>
   isStringArray(v) ? null : "문자열 배열이어야 한다";
 
-const string: Check = (v) =>
-  typeof v === "string" ? null : "문자열이어야 한다";
-
 // 문자열 "false" 는 참으로 읽히므로 받지 않는다
 const bool: Check = (v) =>
   typeof v === "boolean" ? null : "true 또는 false 여야 한다 (따옴표 없이)";
@@ -230,6 +227,16 @@ const tidyList: Check = (v) => {
   return messages.join("; ");
 };
 
+/** 경로 배열. 0.5 까지의 객체 형태(`{ "docs": ["docs/"] }`)도 받는다 */
+const pathList: Check = (v) => {
+  if (isStringArray(v)) return null;
+
+  const isObjectForm = isPlainObject(v) && Object.values(v).every(isStringArray);
+  if (isObjectForm) return null;
+
+  return "문자열 배열이어야 한다";
+};
+
 const agentToolList: Check = (v) => {
   if (!isStringArray(v)) return "문자열 배열이어야 한다";
 
@@ -240,16 +247,15 @@ const agentToolList: Check = (v) => {
   return `지원하지 않는 도구 ${unknownNames.join(", ")} (${known})`;
 };
 
-/** 키 하나의 모양. 값을 직접 보거나, 하위 키를 갖거나, 임의 키의 값을 본다 */
+/** 키 하나의 모양. 값을 직접 보거나, 하위 키를 갖는다 */
 interface Field {
   check?: Check;
   fields?: Record<string, Field>;
-  anyKey?: Check;
 }
 
 const SCHEMA: Record<string, Field> = {
   agentTools: { check: agentToolList },
-  path: { anyKey: stringArray },
+  path: { check: pathList },
   fileKinds: {
     fields: { doc: { check: stringArray }, source: { check: stringArray } },
   },
@@ -270,7 +276,6 @@ const SCHEMA: Record<string, Field> = {
   ignoreDocNames: { check: stringArray },
   skipCheck: { check: skipCheckList },
   skipRefs: { check: stringArray },
-  work: { check: string },
 };
 
 /** 설정 파일에 있지만 스키마에 없는 키. 기존 config 가 깨지지 않게 경고만 하고 무시한다 */
@@ -342,19 +347,6 @@ const validateLayer = (raw: unknown, file: string): Validated => {
         continue;
       }
 
-      if (field.anyKey !== undefined) {
-        const check = field.anyKey;
-        const bad = Object.entries(v).filter(([, x]) => check(x) !== null);
-
-        for (const [k, x] of bad) {
-          problems.push({ file, key: `${full}.${k}`, message: check(x) ?? "" });
-        }
-        if (bad.length === 0) {
-          out[key] = v;
-        }
-        continue;
-      }
-
       out[key] = walk({ obj: v, schema: field.fields ?? {}, prefix: full });
     }
     return out;
@@ -369,46 +361,33 @@ const validateLayer = (raw: unknown, file: string): Validated => {
 // Deep merge - 중첩 객체만 재귀, 배열은 덮어쓰기
 // ---------------------------------------------------------------------------
 
-/**
- * 객체지만 통째로 교체하는 키.
- *
- * `path` 는 키가 자유 라벨이라, 키 단위로 병합하면 기본 키 (`docs`) 를
- * 생략으로는 지울 수 없다. "이 경로들을 스캔한다" 는 뜻이 되려면 배열처럼 교체해야 한다.
- */
-const REPLACE_KEYS = new Set(["path"]);
-
-interface MergeInput {
-  base: Record<string, unknown>;
-  override: Record<string, unknown>;
-  /** 최상위가 0. `REPLACE_KEYS` 는 최상위에서만 본다 */
-  depth?: number;
-}
-
-const deepMerge = ({
-  base,
-  override,
-  depth = 0,
-}: MergeInput): Record<string, unknown> => {
+const deepMerge = (
+  base: Record<string, unknown>,
+  override: Record<string, unknown>,
+): Record<string, unknown> => {
   const result = { ...base };
 
   for (const key of Object.keys(override)) {
     const baseVal = result[key];
     const overVal = override[key];
 
-    if (depth === 0 && REPLACE_KEYS.has(key)) {
-      result[key] = overVal;
-    } else if (isPlainObject(baseVal) && isPlainObject(overVal)) {
-      result[key] = deepMerge({
-        base: baseVal,
-        override: overVal,
-        depth: depth + 1,
-      });
+    if (isPlainObject(baseVal) && isPlainObject(overVal)) {
+      result[key] = deepMerge(baseVal, overVal);
     } else if (overVal !== undefined) {
       result[key] = overVal;
     }
   }
 
   return result;
+};
+
+/** 객체 형태 `path` 를 배열로 바꾼다. 키는 쓰지 않으므로 값만 이어 붙인다 */
+const pathAsArray = (value: Record<string, unknown>): Record<string, unknown> => {
+  const path = value.path;
+  if (!isPlainObject(path)) return value;
+
+  const lists = Object.values(path) as string[][];
+  return { ...value, path: lists.flat() };
 };
 
 // ---------------------------------------------------------------------------
@@ -451,7 +430,6 @@ const normalizePaths = (config: SpecthreadConfig): SpecthreadConfig => ({
   ...config,
   skipCheck: config.skipCheck.map(normalizeSkipEntry),
   skipRefs: config.skipRefs.map(normalizeConfigPath),
-  work: normalizeConfigPath(config.work),
 });
 
 // ---------------------------------------------------------------------------
@@ -464,6 +442,8 @@ export interface ConfigReport {
   problems: ConfigProblem[];
   warnings: string[];
   unknown: ConfigKey[];
+  /** `path` 를 0.5 까지의 객체 형태로 적은 설정 파일 */
+  objectPathFiles: string[];
 }
 
 /**
@@ -477,6 +457,7 @@ export const readConfig = (root: string = process.cwd()): ConfigReport => {
   const problems: ConfigProblem[] = [];
   const warnings: string[] = [];
   const unknown: ConfigKey[] = [];
+  const objectPathFiles: string[] = [];
 
   for (const file of [CONFIG_PATH, LOCAL_CONFIG_PATH]) {
     const abs = join(root, file);
@@ -496,13 +477,18 @@ export const readConfig = (root: string = process.cwd()): ConfigReport => {
     problems.push(...layer.problems);
     warnings.push(...layer.warnings);
     unknown.push(...layer.unknown);
-    merged = deepMerge({ base: merged, override: layer.value });
+
+    if (isPlainObject(layer.value.path)) {
+      objectPathFiles.push(file);
+    }
+    const value = pathAsArray(layer.value);
+    merged = deepMerge(merged, value);
   }
 
   const config = normalizePaths(merged as unknown as SpecthreadConfig);
   warnings.push(...skipCheckWarnings(config.skipCheck));
 
-  return { config, problems, warnings, unknown };
+  return { config, problems, warnings, unknown, objectPathFiles };
 };
 
 /**

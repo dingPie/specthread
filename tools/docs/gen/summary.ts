@@ -69,7 +69,7 @@ const sections = (lines: string[]): SectionRange[] => {
 const markerSites = (index: DocIndex): Map<string, number> => {
   const out = new Map<string, number>();
   for (const file of index.files.values()) {
-    if (isWorkDoc(file.path, index.config)) continue;
+    if (isWorkDoc(file.path)) continue;
     for (const marker of file.markers) {
       if (marker.slug === '') continue;
       const id = `${marker.kind}::${marker.slug}`;

@@ -13,6 +13,8 @@ export interface UpgradeContext {
   config: SpecthreadConfig;
   /** 설정 파일에 있지만 스키마에 없는 키 */
   unknownKeys: ConfigKey[];
+  /** `path` 를 0.5 까지의 객체 형태로 적은 설정 파일 */
+  objectPathFiles: string[];
   agents: AgentsStatus;
   /** 내용이 바뀐 패키지 파일 */
   overwritten: string[];

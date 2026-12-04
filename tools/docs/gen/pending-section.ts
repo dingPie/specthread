@@ -75,9 +75,9 @@ export const invertByTarget = (pending: IndexedFile): Map<string, Item[]> => {
  * _해당 없음_ 을 명시해 빈 채로 방치하지 않는다 - 빈 결과와 stale 결과를 구분 못 하면
  * 검사가 항상 통과해 버린다.
  */
-export const pendingSectionBlock = (file: IndexedFile, byTarget: Map<string, Item[]>, index: DocIndex): string[] => {
+export const pendingSectionBlock = (file: IndexedFile, byTarget: Map<string, Item[]>): string[] => {
   if (file.pendingSection === null) return [];
-  if (isWorkDoc(file.path, index.config)) return [];
+  if (isWorkDoc(file.path)) return [];
 
   const items = byTarget.get(file.path) ?? [];
   const rel = relative(dirname(file.path), PENDING_PATH);
@@ -108,7 +108,7 @@ export const applyPendingSection = (
   const pending = index.files.get(PENDING_PATH);
   if (pending === undefined) return null;
 
-  const block = pendingSectionBlock(file, invertByTarget(pending), index);
+  const block = pendingSectionBlock(file, invertByTarget(pending));
   if (block.length === 0 || file.pendingSection === null) return null;
 
   const { start, end } = file.pendingSection;
