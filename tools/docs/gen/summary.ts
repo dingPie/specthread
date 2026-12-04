@@ -15,6 +15,7 @@
 import { PENDING_PATH } from '../constants/paths.ts';
 import { ITEM_HEADING, TIMEPOINT_LINE } from '../constants/patterns.ts';
 import { slugify } from '../utils/anchor.ts';
+import { hasIgnoreComment } from '../utils/ignore.ts';
 import { eachContentLine } from '../utils/parse.ts';
 import { isWorkDoc } from '../utils/scope.ts';
 import type { DocIndex, IndexedFile } from '../types.ts';
@@ -41,6 +42,15 @@ export interface SummaryRow {
  */
 type SectionRange = { heading: number; blockStart: number; blockEnd: number; items: number[] };
 
+/** 첫 항목 바로 위의 억제 주석은 그 항목의 것이라 표 자리에서 뺀다 */
+const endBeforeIgnore = (lines: string[], range: SectionRange): number => {
+  let end = range.blockEnd;
+  while (end >= range.blockStart && hasIgnoreComment(lines[end - 1])) {
+    end--;
+  }
+  return end;
+};
+
 const sections = (lines: string[]): SectionRange[] => {
   const out: SectionRange[] = [];
   let cur: SectionRange | null = null;
@@ -56,6 +66,9 @@ const sections = (lines: string[]): SectionRange[] => {
     }
     if (cur === null) return;
     if (ITEM_HEADING.test(line)) {
+      if (cur.items.length === 0) {
+        cur.blockEnd = endBeforeIgnore(lines, cur);
+      }
       cur.items.push(i + 1);
       return;
     }

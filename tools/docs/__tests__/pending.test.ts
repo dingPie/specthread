@@ -5,7 +5,7 @@ import { DEFAULT_CONFIG } from '../config.schema.ts';
 import { PENDING_PATH } from '../constants/paths.ts';
 import { parseMarkdown } from '../utils/parse.ts';
 import type { DocIndex, IndexedFile } from '../types.ts';
-import { makeProject } from './project-fixture.ts';
+import { makeProject, withProject } from './project-fixture.ts';
 
 /** 관리 문서 한 파일만 담은 색인. 검사가 그 경로만 보므로 이름이 중요하다 */
 const indexOf = (lines: string[], config = DEFAULT_CONFIG): DocIndex => {
@@ -231,4 +231,29 @@ test('코드블록 안의 항목 헤딩은 요약 표에 넣지 않는다', () =
     ]),
     [],
   );
+});
+
+test('첫 항목 바로 위의 억제 주석은 요약 표 자리에 넣지 않는다', () => {
+  withProject((project) => {
+    const section = [
+      '## 2. system',
+      '',
+      '<!-- @specthread-ignore -->',
+      '### `[system::sample]` 마커 없는 항목',
+      '',
+      '작성일 2026-12-04',
+      '',
+      '문서 전체에 걸린 항목이다.',
+      '',
+      '## 참조',
+    ];
+    const sectionText = section.join('\n');
+    const pending = project.read(PENDING_PATH).replace('## 참조', sectionText);
+    project.write(PENDING_PATH, pending);
+
+    project.gen();
+    const generated = project.read(PENDING_PATH);
+    assert.match(generated, /<!-- @specthread-ignore -->\n### `\[system::sample\]`/);
+    assert.deepEqual(project.check(), []);
+  });
 });
