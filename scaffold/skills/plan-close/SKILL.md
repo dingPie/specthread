@@ -38,7 +38,7 @@ plan 문서의 내용을 spec 문서에 흡수한다.
 
 **반영 내용:**
 - 작업 범위 상세의 설계 결정 → spec 본문 해당 절
-- 다루지 않는 항목 중 보류로 정한 것 → `specthread/pending.md` 에 등록되어 있는지 확인
+- 다루지 않는 항목 중 보류로 정한 것 → `specthread/pending.md` 에 등록되어 있는지 확인. 아직 마커가 없으면 spec 의 해당 절이나 바꿀 코드 위치에 마커를 둔다
 - 새로 생긴 PENDING 마커 → `specthread/pending.md` 항목 확인
 
 ### 3. 정합성 검사
