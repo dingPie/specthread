@@ -35,7 +35,7 @@ description: 작업 계획 문서를 작성하고 검수를 거쳐 확정한다
 
 1. 사용자가 승인하면, 다루지 않는 항목 절에서 보류로 정한 항목을 `specthread/pending.md` 에 등록한다.
 2. `npx specthread gen --write`로 참조 절·목차를 채운다.
-3. 최종 `npx specthread check`로 정합성을 확인한다.
+3. 최종 `npx specthread check`로 정합성을 확인한다. 방금 등록한 보류 항목의 `marker/unmarked` 는 바꿀 위치가 아직 없어 나오는 것이라 그대로 둔다.
 4. 문서가 확정되었음을 안내하고, 다음 단계(`/plan-run`)를 안내한다.
 
 ## 판단 기준

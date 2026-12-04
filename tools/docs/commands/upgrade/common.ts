@@ -31,10 +31,8 @@ export const leadingSteps = (ctx: UpgradeContext): Step[] => {
 
 /** 기본 스캔 경로 중 설정에서 빠진 것. `path` 는 기본값과 합치지 않고 통째로 교체된다 */
 const uncoveredDefaults = (root: string, path: PathConfig): string[] => {
-  const bases = Object.values(path).flat().map(normalizeConfigPath);
-  const defaults = Object.values(DEFAULT_CONFIG.path)
-    .flat()
-    .map(normalizeConfigPath);
+  const bases = path.map(normalizeConfigPath);
+  const defaults = DEFAULT_CONFIG.path.map(normalizeConfigPath);
 
   const covered = (d: string): boolean =>
     bases.some((b) => underPath(b, d) || underPath(d, b));
@@ -53,7 +51,7 @@ export const trailingSteps = (ctx: UpgradeContext): Step[] => {
     const dirs = uncovered.map((d) => `${d}/`);
     steps.push([
       "`config.path` 가 아래 경로를 검사하지 않아. `path` 는 기본값과 합쳐지지 않고 통째로 바뀌어서, " +
-        "일부 키만 적으면 기본 경로가 빠져. 의도한 건지 물어봐.",
+        "다른 경로만 적으면 기본 경로가 빠져. 의도한 건지 물어봐.",
       ...bullets(dirs),
     ]);
   }

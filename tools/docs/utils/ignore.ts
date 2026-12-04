@@ -12,6 +12,9 @@ import type { DocIndex, FileKind, Finding } from "../types.ts";
 /** 주석 여는 표기 뒤의 억제 토큰. `<!--`, `//`, `/*`, `#` */
 const IGNORE = /(?:<!--|\/\/|\/\*|#)\s*@specthread-ignore\b/;
 
+/** 억제 주석이 있는 줄인지. 표기 위치는 보지 않는다 */
+export const hasIgnoreComment = (line: string): boolean => IGNORE.test(line);
+
 /** 줄 배열에서 억제된 줄 번호(1-indexed)를 모은다 */
 export const parseIgnoredLines = (lines: string[], kind: FileKind = "source"): Set<number> => {
   const ignored = new Set<number>();

@@ -40,7 +40,6 @@ npx specthread check
 specthread/
   config.jsonc     설정
   rules.md         문서 형식 규칙
-  project.md       설정값의 맥락과 근거
   pending.md       보류 사항 정본
   templates/       spec·plan 문서 골격
 AGENTS.md          AI 도구 진입점
@@ -80,7 +79,7 @@ npx specthread tidy --all    # 모든 항목을 전체 검사로 실행
 - `check`: 지적이 있으면 종료 코드 1, 설정을 읽지 못하면 2. `--close` 는 plan 문서에 남은 확인 항목과 끝나지 않은 작업 단계도 검사하고, `/plan-close` 가 실행
 - `gen`: 목차, 참조 절, 보류 사항 목록 생성. `--write` 없이는 바뀔 파일 목록만 출력
 - `tidy`: `config.jsonc` 의 `tidy` 명령을 차례로 실행. 하나라도 실패하면 종료 코드 1
-- `update`: 패키지 파일(규칙·템플릿·스킬·훅) 갱신. `config.jsonc`, `project.md`, `pending.md` 는 덮어쓰지 않음. 프로젝트 루트에서 실행. `init --force` 도 같은 동작
+- `update`: 패키지 파일(규칙·템플릿·스킬·훅) 갱신. `config.jsonc`, `pending.md` 는 덮어쓰지 않음. 프로젝트 루트에서 실행. `init --force` 도 같은 동작
 
 규칙 전체와 규칙 ID 는 [`rules.md`](https://github.com/dingPie/specthread/blob/main/scaffold/rules.md) 에 있습니다. `init` 이 같은 파일을 `specthread/rules.md` 로 설치합니다.
 
@@ -155,17 +154,18 @@ AI 에이전트가 파일을 고친 뒤(편집 후 훅)와 응답을 마칠 때(
 
 ```jsonc
 {
-  "path": {
-    "docs": ["docs/"],
-    "source": ["src/"]
-  },
+  "path": ["docs/", "src/"],
   "markers": {
     "types": ["system", "design"]
-  }
+  },
+  "skipCheck": [
+    // 초기 구상을 보관하는 폴더라 현행 문서 검사에서 뺀다
+    "docs/archive/"
+  ]
 }
 ```
 
-`path` 는 기본값과 합치지 않고 교체되므로 `docs/` 도 함께 적습니다. 개인 설정은 `specthread/config.local.jsonc` 에 둡니다.
+`path` 는 기본값과 합치지 않고 교체되므로 `docs/` 도 함께 적습니다. 값을 정한 이유는 그 값 옆에 주석으로 남깁니다. 개인 설정은 `specthread/config.local.jsonc` 에 둡니다.
 
 <br />
 

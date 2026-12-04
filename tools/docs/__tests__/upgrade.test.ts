@@ -4,6 +4,11 @@ import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { VERSIONS } from '../commands/upgrade/index.ts';
+import {
+  MARKER_TYPES_COMMENT,
+  PATH_COMMENT,
+  REASON_COMMENT,
+} from '../commands/config-template.ts';
 import { TAIL } from '../constants/docs.ts';
 import { cli, makeProject, withProject } from './project-fixture.ts';
 
@@ -64,6 +69,57 @@ test('상태·결정 열이 있는 작업 문서의 확인 필요 표를 새 형
     assert.doesNotMatch(prompt, /^ {3}- docs\/work\/new\.md$/m);
     assert.doesNotMatch(prompt, /^ {3}- docs\/work\/fenced\.md$/m);
     assert.doesNotMatch(prompt, /^ {3}- docs\/spec\/old\.md$/m);
+  });
+});
+
+test('설정에 남은 work 는 값과 주석 모두 제거된 키로 안내한다', () => {
+  withProject((project) => {
+    const config = project.read('specthread/config.jsonc');
+    const withValue = config.replace('"agentTools"', '"work": "docs/plans/",\n  "agentTools"');
+    project.write('specthread/config.jsonc', withValue);
+    project.write('specthread/config.local.jsonc', '{\n  // "work": "docs/work/"\n}\n');
+
+    const prompt = forcePrompt(project.root);
+    assert.match(prompt, /설정 파일에서 제거된 키를 지워줘/);
+    assert.match(prompt, /^ {3}- specthread\/config\.jsonc: work$/m);
+    assert.match(prompt, /^ {3}- specthread\/config\.local\.jsonc: work \(주석\)$/m);
+    assert.match(prompt, /작업 문서 폴더는 `docs\/work\/` 로 고정됐어/);
+  });
+});
+
+test('0.5 형식 설정은 path 배열 변환과 설정 주석 갱신을 안내하고, 그 문구는 새 init 설정과 같다', () => {
+  withProject((project) => {
+    const fresh = project.read('specthread/config.jsonc');
+    const oldConfig = [
+      '{',
+      '  // ── specthread 설정 ──',
+      '  // ── 스캔 대상 경로 ──',
+      '  // 자유 KV. 키는 용도 라벨, 값은 경로 배열.',
+      '  "path": { "docs": ["docs/"], "specthread": ["specthread/"] },',
+      '  "markers": {',
+      '    // 마커 종류.',
+      '    "types": ["system"]',
+      '  }',
+      '}',
+    ];
+    project.write('specthread/config.jsonc', oldConfig.join('\n'));
+
+    const prompt = forcePrompt(project.root);
+    assert.match(prompt, /설정 파일을 0\.6 형식으로 바꿔줘/);
+    assert.match(prompt, /specthread\/config\.jsonc: `path` 를 배열로 바꿔줘/);
+
+    const expected = [...PATH_COMMENT, REASON_COMMENT, MARKER_TYPES_COMMENT];
+    for (const line of expected) {
+      assert.ok(prompt.includes(`// ${line}`), `프롬프트에 없다 - ${line}`);
+      assert.ok(fresh.includes(`// ${line}`), `새 init 설정에 없다 - ${line}`);
+    }
+  });
+});
+
+test('0.6 형식으로 만든 설정에는 설정 변환 단계를 내지 않는다', () => {
+  withProject((project) => {
+    const prompt = forcePrompt(project.root);
+    assert.doesNotMatch(prompt, /설정 파일을 0\.6 형식으로/);
   });
 });
 
