@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { VERSIONS } from '../commands/upgrade/index.ts';
 import { TAIL } from '../constants/docs.ts';
-import { cli, makeProject } from './project-fixture.ts';
+import { cli, makeProject, withProject } from './project-fixture.ts';
 
 const scaffoldText = (file: string): string => {
   const url = new URL(`../../../scaffold/${basename(file)}`, import.meta.url);
@@ -34,6 +34,37 @@ test('옛 꼬리 절 제목이 있는 문서를 현재 이름으로 안내하고
   } finally {
     p.dispose();
   }
+});
+
+test('상태·결정 열이 있는 작업 문서의 확인 필요 표를 새 형식으로 안내한다', () => {
+  withProject((project) => {
+    const oldTable = [
+      '## 2. 확인 필요',
+      '',
+      '| # | 항목 | 유형 | 근거 | 추천 | 상태 | 결정 |',
+      '|---|-----|-----|-----|-----|-----|-----|',
+      '| 1 | 캐시 | 미정 사항 | 근거 | 추천 | 확정 | 유지 |',
+    ];
+    const newTable = ['## 2. 확인 필요', '', '| # | 항목 | 유형 | 근거 | 추천 |', '|---|---|---|---|---|'];
+    const oldRows = oldTable.slice(2);
+    const fenced = ['## 2. 확인 필요', '', '```markdown', ...oldRows, '```'];
+
+    const docText = (title: string, body: string[]): string => [`# ${title}`, '', ...body, ''].join('\n');
+    const oldDoc = docText('old', oldTable);
+    const newDoc = docText('new', newTable);
+    const fencedDoc = docText('fenced', fenced);
+    project.write('docs/work/old.md', oldDoc);
+    project.write('docs/work/new.md', newDoc);
+    project.write('docs/work/fenced.md', fencedDoc);
+    project.write('docs/spec/old.md', oldDoc);
+
+    const prompt = forcePrompt(project.root);
+    assert.match(prompt, /확인 필요 표를 새 형식으로 바꿔줘/);
+    assert.match(prompt, /^ {3}- docs\/work\/old\.md$/m);
+    assert.doesNotMatch(prompt, /^ {3}- docs\/work\/new\.md$/m);
+    assert.doesNotMatch(prompt, /^ {3}- docs\/work\/fenced\.md$/m);
+    assert.doesNotMatch(prompt, /^ {3}- docs\/spec\/old\.md$/m);
+  });
 });
 
 test('버전 파일은 오래된 버전부터 놓인다', () => {
