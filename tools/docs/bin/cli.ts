@@ -5,12 +5,12 @@ import { ALL_RULE_IDS } from "../constants/rules.ts";
 
 const [command, ...rest] = process.argv.slice(2);
 
-const usage = `specthread - Spec-Driven Development (SDD) 도구
+const usage = `specthread - 스펙(SSoT) 기반 AI 개발 워크플로우·검증 툴킷 (AI-Ready, Human-Readable)
 
 사용법: specthread <command> [options]
 
 commands:
-  init [--tools <도구,...>]      프로젝트에 SDD 체계 초기화. 생략하면 설정의 agentTools,
+  init [--tools <도구,...>]      프로젝트에 specthread 체계 초기화. 생략하면 설정의 agentTools,
                                  없으면 설치된 파일로 감지, 그것도 없으면 claude
   init --force                   update 와 같다. 현재 폴더에 프로젝트가 없으면 새로 만든다
   update                         패키지 파일(rules·템플릿·스킬·훅)을 새 버전으로 갱신하고
@@ -26,7 +26,7 @@ commands:
 도구: ${AGENT_TOOL_NAMES.join(", ")}
 
 examples:
-  npx specthread init            새 프로젝트에 SDD 세팅
+  npx specthread init            새 프로젝트에 specthread 초기화
   npx specthread check           문서 규칙 위반 검사
   npx specthread gen             변경 대상 미리보기
   npx specthread gen --write     실제 적용

@@ -2,15 +2,12 @@ import assert from 'node:assert/strict';
 import { existsSync, lstatSync, mkdtempSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { CONFIG_PATH, PENDING_PATH, RULES_PATH } from '../constants/paths.ts';
 import { cli, makeProject, withTempDir, type Project } from './project-fixture.ts';
 
-const SCAFFOLD_AGENTS = readFileSync(
-  fileURLToPath(new URL('../../../scaffold/AGENTS.md', import.meta.url)),
-  'utf8',
-);
+/** 0.1 이 표식 없이 만든 AGENTS.md 형태 (`upgrade/v0.2.ts` 감지용 픽스처) */
+const LEGACY_V01_AGENTS = '# specthread\n\n## 2. SDD 작업 흐름\n';
 
 const withProject = (fn: (p: Project) => void) => () => {
   const p = makeProject();
@@ -78,9 +75,9 @@ test(
 test(
   '표식 없는 이전 버전 AGENTS.md 는 건드리지 않고 프롬프트에 감싸는 단계를 넣는다',
   withProject((p) => {
-    p.write('AGENTS.md', SCAFFOLD_AGENTS);
+    p.write('AGENTS.md', LEGACY_V01_AGENTS);
     const r = cli(p.root, 'init', '--force');
-    assert.equal(p.read('AGENTS.md'), SCAFFOLD_AGENTS);
+    assert.equal(p.read('AGENTS.md'), LEGACY_V01_AGENTS);
     assert.match(promptOf(r.stdout), /^1\. `AGENTS\.md` 의 specthread 섹션을 .* 감싸줘/m);
   }),
 );

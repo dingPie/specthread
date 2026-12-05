@@ -1,7 +1,7 @@
 {
   "name": "specthread",
   "version": "0.6.0",
-  "description": "스펙 문서에 현재 상태만 남기고 코드로 검사하는 SDD 도구",
+  "description": "AI-Ready, Human-Readable - 스펙(SSoT) 기반 AI 개발 워크플로우·검증 툴킷",
   "type": "module",
   "bin": {
     "specthread": "./dist/bin/cli.js"
