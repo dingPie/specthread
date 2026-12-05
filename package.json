@@ -1,6 +1,6 @@
 {
   "name": "specthread",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "AI-Ready, Human-Readable - 스펙(SSoT) 기반 AI 개발 워크플로우·검증 툴킷",
   "type": "module",
   "bin": {
