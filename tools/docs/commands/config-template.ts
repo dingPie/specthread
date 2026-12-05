@@ -163,7 +163,7 @@ ${tidyBody(c.tidy, candidates)}
   // 경로 아래의 검사·생성을 전부 건너뛰거나, 특정 군만 남긴다.
   // specthread/templates/ 와 설정 파일은 적지 않아도 항상 제외한다.
   // "skipCheck": [
-  //   "docs/archive/",
+  //   "docs/legacy/",
   //   { "path": "docs/drafts/", "only": ["heading", "link"] }
   // ]
 

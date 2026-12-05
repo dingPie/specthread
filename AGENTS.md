@@ -1,6 +1,6 @@
 # specthread (패키지 개발)
 
-npm 패키지 `specthread` 소스 레포. SDD(Spec-Driven Development) 검사/생성 도구.
+npm 패키지 `specthread` 소스 레포. 스펙(SSoT) 기반 AI 개발 워크플로우·검증 툴킷.
 
 ## 구조
 
