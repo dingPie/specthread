@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadConfig } from '../config-loader.ts';
+import { SKILL_FILE } from '../constants/ecosystem.ts';
 import { TEMPLATES_DIR } from '../constants/paths.ts';
+import { SCAFFOLD_SKILLS_DIR, SKILLS } from '../constants/scaffold.ts';
 import { collectFindings } from '../run-check.ts';
 import { isIgnored } from '../utils/ignore.ts';
 import { buildIndex } from '../utils/scan.ts';
@@ -30,6 +33,32 @@ test('scaffold 템플릿은 기본 제외 없이 검사해도 지적이 없다',
     .filter((f) => f.file.startsWith(`${TEMPLATES_DIR}/`) && !isIgnored(index, f))
     .map((f) => `${f.file}:${f.line} ${f.rule} ${f.message}`);
   assert.deepEqual(findings, []);
+});
+
+const scaffoldSkillsDir = fileURLToPath(new URL(`../../../scaffold/${SCAFFOLD_SKILLS_DIR}`, import.meta.url));
+
+/** 스킬 본문에서 다른 스킬을 가리키는 상대 경로 */
+const SKILL_REF = /\.\.\/([\w-]+)\/SKILL\.md/g;
+
+test('scaffold 스킬 본문이 가리키는 ../<이름>/SKILL.md 는 모두 설치 목록에 있다', () => {
+  const entries = readdirSync(scaffoldSkillsDir, { withFileTypes: true });
+  const skillDirs = entries.filter((entry) => entry.isDirectory());
+  const skills = skillDirs.map((entry) => entry.name);
+
+  const refs: string[] = [];
+  const missing: string[] = [];
+  for (const skill of skills) {
+    const text = readFileSync(join(scaffoldSkillsDir, skill, SKILL_FILE), 'utf8');
+    for (const [, name] of text.matchAll(SKILL_REF)) {
+      refs.push(name);
+      if (!SKILLS.includes(name)) {
+        missing.push(`${skill} → ${name}`);
+      }
+    }
+  }
+
+  assert.ok(refs.length > 0, '다른 스킬을 가리키는 경로가 없다');
+  assert.deepEqual(missing, []);
 });
 
 test('하위 디렉터리에서 실행해도 루트 기준으로 검사한다', () => {
