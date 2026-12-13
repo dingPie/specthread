@@ -112,7 +112,10 @@ Claude Code, Codex, Antigravity 에서는 아래 스킬로 같은 흐름을 실�
 - `/plan-open`: 작업 계획 문서 작성·확정
 - `/plan-run`: 계획에 따른 구현과 기록
 - `/plan-close`: 완료된 작업을 spec 에 반영
+- `/decision-interview`: 사람이 정해야 할 것(소스 간 충돌, 되돌리기 어려운 결정, 종료 조건, 근거가 없는 사항)을 찾아 번호 붙인 질문으로 확인
 - `/convention-check`: 바뀐 코드가 린터로 검사하지 못하는 컨벤션을 지키는지 지침 문서와 대조
+
+plan 스킬은 확인할 것을 `decision-interview` 스킬로 묻습니다. 코드와 명령으로 알 수 있는 사실은 직접 확인하고, 사람이 정해야 할 것만 묻습니다.
 
 검사와 생성은 스킬 없이 `npx specthread check`, `npx specthread gen --write` 로 실행합니다. check 는 규칙별로 해결 방법을 함께 출력합니다.
 

@@ -365,6 +365,43 @@ test('claude 와 codex 를 함께 쓰면 .agents/skills 에 원본을 두고, .c
   });
 });
 
+/** plan 스킬 본문이 decision-interview 를 가리키는 상대 경로 */
+const INTERVIEW_REF = '../decision-interview/SKILL.md';
+
+interface SkillLayoutCase {
+  tools: string;
+  /** 스킬 원본을 두는 폴더 */
+  source: string;
+  /** 원본을 가리키는 링크를 두는 폴더 */
+  links: string[];
+}
+
+const LAYOUT_CASES: SkillLayoutCase[] = [
+  { tools: 'claude', source: '.claude/skills', links: [] },
+  { tools: 'codex', source: '.agents/skills', links: [] },
+  { tools: 'claude,codex', source: '.agents/skills', links: ['.claude/skills'] },
+];
+
+test('도구 구성과 관계없이 plan-open 폴더 기준 ../decision-interview/SKILL.md 가 있다', () => {
+  for (const { tools, source, links } of LAYOUT_CASES) {
+    withTempDir((root) => {
+      cli(root, 'init', '--tools', tools);
+
+      for (const dir of links) {
+        assert.ok(lstatSync(join(root, dir, 'plan-open')).isSymbolicLink(), `${tools} ${dir}: 링크가 아니다`);
+      }
+
+      const dirs = [source, ...links];
+      for (const dir of dirs) {
+        const from = join(root, dir, 'plan-open');
+        // join 은 경로 문자열에서 .. 을 풀고, 셸은 링크를 따라간 뒤 .. 을 푼다
+        assert.ok(existsSync(join(from, INTERVIEW_REF)), `${tools} ${dir}: 경로 문자열 기준`);
+        assert.ok(existsSync(`${from}/${INTERVIEW_REF}`), `${tools} ${dir}: 링크를 따라간 기준`);
+      }
+    });
+  }
+});
+
 test('새 프로젝트에서 claude 와 antigravity 를 함께 고르면 처음부터 링크한다', () => {
   withTempDir((root) => {
     cli(root, 'init', '--tools', 'claude,antigravity');

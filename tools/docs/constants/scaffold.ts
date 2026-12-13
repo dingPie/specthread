@@ -17,6 +17,7 @@ export const SKILLS: readonly string[] = [
   "plan-open",
   "plan-run",
   "plan-close",
+  "decision-interview",
   "convention-check",
 ];
 
