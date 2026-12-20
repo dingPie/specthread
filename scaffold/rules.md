@@ -316,7 +316,7 @@ JSON    "_pending": "style::api-version"
 - `marker/unmarked`: 관리 문서 항목 ID 가 코드나 문서에 없음 (이미 해결된 것)
 - `marker/unknown-type`: 마커나 관리 문서 항목의 종류가 `config.markers.types` 에 없음
 
-변경 이력 안의 마커는 과거 기록이라 세지 않는다.
+변경 이력 안의 마커는 과거 기록이라 세지 않는다. 작업 문서(`docs/work/`)의 마커도 세지 않는다. 흡수 후 삭제되는 문서라, 그 안의 마커를 세면 plan 문서가 남아 있는 동안만 지적이 달라진다.
 
 ### 4-2. 관리 문서
 
@@ -328,6 +328,7 @@ JSON    "_pending": "style::api-version"
 - `pending/unknown-timepoint`
 - `pending/summary-missing`
 - `pending/summary-stale`
+- `pending/work-link`
 
 보류 항목을 `pending.md` 한 파일에 모으고 id 순으로 정렬한다.
 
@@ -380,11 +381,11 @@ JSON    "_pending": "style::api-version"
 
 등록 시점은 사용자가 확인을 마친 때다. plan-open 에서 분류한 항목은 plan-open 끝에, plan-run 중에 분류한 항목은 확인한 때에 등록한다. 마커보다 항목이 먼저 있어야 `marker/orphan` 이 나오지 않는다.
 
-plan-open 에서 등록한 항목은 바꿀 위치가 아직 없어 `marker/unmarked` 가 나온다. 남은 일이 드러나도록 그대로 두고, 지적을 없애려고 억제 주석이나 plan 문서의 임시 마커를 쓰지 않는다. 마커는 바꿀 위치가 생긴 단계에서 두고, plan-close 의 spec 반영까지 위치가 없으면 spec 의 해당 절에 둔다.
+plan-open 에서 등록한 항목은 바꿀 위치가 아직 없어 `marker/unmarked` 가 나온다. 남은 일이 드러나도록 그대로 두고, 지적을 없애려고 억제 주석을 쓰지 않는다. 작업 문서의 마커는 세지 않으므로 plan 문서에 마커를 적어도 이 지적은 그대로 나온다. 마커는 바꿀 위치가 생긴 단계에서 두고, plan-close 의 spec 반영까지 위치가 없으면 spec 의 해당 절에 둔다.
 
 - 코드나 문서 위치(마커, `참조:` 줄)와 연결된 항목만 담는다. 위치와 관계없는 아이디어는 이슈 트래커에 둔다
 - 슬러그만 두지 않는다. 무엇이 남았는지 알 수 있어야 한다
-- 항목 본문이 정본이다. 상세 설계가 이미 있으면 작업 문서(`docs/work/`)나 조사 문서를 링크할 수 있다. 작업 문서가 흡수되어 삭제되면 링크가 깨지므로(`link/target`) plan-close 에서 그 항목을 갱신한다
+- 항목 본문이 정본이다. 상세 설계가 이미 있으면 조사 문서를 링크할 수 있다. 작업 문서(`docs/work/`)는 흡수 후 삭제되므로 링크하거나 경로를 적지 않고, 필요한 내용은 항목 본문에 적는다 (검사: `pending/work-link`)
 - 해결되면 항목을 지운다. 단순 해소는 변경 이력에도 적지 않는다 (`git log -p` 가 기록을 갖는다). slug 가 다른 항목으로 흡수된 경우만 이력에 메모한다
 
 **자동 생성**

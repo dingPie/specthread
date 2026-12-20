@@ -92,6 +92,29 @@ test('types 에 없는 종류의 마커와 항목을 지적한다', () => {
   );
 });
 
+test('작업 문서의 마커만 가리키는 항목은 미확정으로 잡는다', () => {
+  const plan = md('docs/work/battle.md', '# battle', '`PENDING::deps::pierce-step` 을 spec 에 둔다');
+  const findings = checkMarkers(indexOf([PENDING, plan]));
+  assert.deepEqual(
+    findings.map((f) => `${f.file} ${f.rule}`),
+    [`${PENDING_PATH} marker/unmarked`],
+  );
+});
+
+test('작업 문서의 마커는 고아나 모르는 종류로 잡지 않는다', () => {
+  const plan = md(
+    'docs/work/battle.md',
+    '# battle',
+    '`PENDING::deps::gone` 제거',
+    '`PENDING::style::unknown` 제거',
+  );
+  const findings = checkMarkers(indexOf([PENDING, plan]));
+  assert.deepEqual(
+    findings.map((f) => `${f.file} ${f.rule}`),
+    [`${PENDING_PATH} marker/unmarked`],
+  );
+});
+
 test('변경 이력과 목차 안의 마커는 세지 않는다', () => {
   const spec = md(
     'docs/spec/battle.md',
