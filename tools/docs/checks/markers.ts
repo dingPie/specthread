@@ -2,14 +2,13 @@
  * 마커 ↔ 관리 문서 대조 (`specthread/rules.md` §4-1).
  *
  * 양방향으로 본다 - 코드·문서에 박힌 새 형식 마커가 관리 문서 항목을 실제로
- * 가리키는가, 그리고 관리 문서 항목이 최소 하나의 마커에서라도 걸리는가.
- * 종류가 `markers.types` 에 있는지도 함께 본다.
+ * 가리키는가, 그리고 관리 문서 항목이 최소 하나의 마커에서라도 걸리는가, 작업 문서의 마커는 세지 않는다.
  */
 import { PENDING_PATH } from "../constants/paths.ts";
 import { ITEM_HEADING } from "../constants/patterns.ts";
 import { RULE } from "../constants/rules.ts";
 import { eachContentLine } from "../utils/parse.ts";
-import { inChangeLog } from "../utils/scope.ts";
+import { inChangeLog, isWorkDoc } from "../utils/scope.ts";
 import type { DocIndex, Finding, IndexedFile } from "../types.ts";
 
 /** 관리 문서 항목 id → 그 헤딩 줄 번호. 변경 이력 안의 것은 과거 기록이라 뺀다 */
@@ -47,6 +46,10 @@ export const checkMarkers = (index: DocIndex): Finding[] => {
 
   for (const file of index.files.values()) {
     if (file.path === PENDING_PATH) continue;
+    // 작업 문서는 흡수 후 삭제된다. 그 안의 마커를 세면 plan 문서가 남아 있는 동안만 지적이 달라진다
+    if (isWorkDoc(file.path)) {
+      continue;
+    }
 
     for (const marker of file.markers) {
       if (marker.slug === "") continue;
@@ -54,7 +57,8 @@ export const checkMarkers = (index: DocIndex): Finding[] => {
       const id = `${marker.kind}::${marker.slug}`;
       seen.add(id);
 
-      if (!types.has(marker.kind)) findings.push(unknownType(file.path, marker.line, id));
+      if (!types.has(marker.kind))
+        findings.push(unknownType(file.path, marker.line, id));
       if (items.has(id)) continue;
 
       findings.push({
@@ -67,7 +71,8 @@ export const checkMarkers = (index: DocIndex): Finding[] => {
   }
 
   for (const [id, line] of items) {
-    if (!types.has(kindOf(id))) findings.push(unknownType(pending.path, line, id));
+    if (!types.has(kindOf(id)))
+      findings.push(unknownType(pending.path, line, id));
     if (seen.has(id)) continue;
 
     findings.push({

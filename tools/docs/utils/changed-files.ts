@@ -3,21 +3,14 @@
  *
  * 경로는 모두 specthread 루트 기준 POSIX 상대 경로다.
  */
-import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { BUILD_OUTPUT_DIRS } from "../constants/ecosystem.ts";
 import { isFile } from "./fs.ts";
+import { git } from "./git.ts";
 import { toRootPath } from "./path-match.ts";
 import { walkFiles } from "./walk.ts";
-
-/** git 명령의 출력. git 이 없거나 저장소가 아니면 null */
-const git = (root: string, args: string[]): string | null => {
-  const result = spawnSync("git", args, { cwd: root, encoding: "utf8" });
-  if (result.status !== 0) return null;
-  return result.stdout;
-};
 
 const splitNul = (out: string): string[] =>
   out.split("\0").filter((s) => s !== "");

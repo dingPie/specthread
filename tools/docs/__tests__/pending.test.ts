@@ -96,9 +96,31 @@ test('선택지 하나는 지적하지 않는다', () => {
   assert.deepEqual(rules(['(a) 만 있으면 나열이 아니다']), []);
 });
 
-test('작업 문서를 링크해도 지적하지 않는다', () => {
-  assert.deepEqual(rules(['상세 설계: [`m2a-st-b6.md`](../docs/work/m2a-st-b6.md) §2-3']), []);
-  assert.deepEqual(rules(['상세 설계: `docs/work/m2a-st-b6.md` §2-3']), []);
+test('작업 문서 링크와 파일 경로 언급을 지적한다', () => {
+  // 링크는 지운 뒤 경로 언급을 찾으므로, 라벨에 경로가 있어도 한 번만 지적한다
+  assert.deepEqual(rules(['상세 설계: [`m2a-st-b6.md`](../docs/work/m2a-st-b6.md) §2-3']), [
+    'pending/work-link',
+  ]);
+  assert.deepEqual(rules(['상세 설계: [`docs/work/m2a-st-b6.md`](../docs/work/m2a-st-b6.md)']), [
+    'pending/work-link',
+  ]);
+  assert.deepEqual(rules(['상세 설계: [§2-3](../docs/work/m2a-st-b6.md#2-3-상세)']), [
+    'pending/work-link',
+  ]);
+  assert.deepEqual(rules(['상세 설계: `docs/work/m2a-st-b6.md` §2-3']), ['pending/work-link']);
+});
+
+test('작업 문서 폴더 언급과 자리표시 경로는 지적하지 않는다', () => {
+  assert.deepEqual(rules(['작업 문서(`docs/work/`)의 마커는 세지 않는다']), []);
+  assert.deepEqual(rules(['plan 은 `docs/work/<이름>.md` 에 둔다']), []);
+  assert.deepEqual(rules(['조사: [`report.md`](../research/report.md)']), []);
+});
+
+test('변경 이력 안의 작업 문서 링크는 지적하지 않는다', () => {
+  assert.deepEqual(
+    rules(['## 변경 이력', '', '| 2026-05-02 | [`x.md`](../docs/work/x.md) 흡수 |']),
+    [],
+  );
 });
 
 test('삭제된 작업 문서를 가리키는 링크는 link/target 이 지적한다', () => {

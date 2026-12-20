@@ -316,7 +316,7 @@ JSON    "_pending": "style::api-version"
 - `marker/unmarked`: 관리 문서 항목 ID 가 코드나 문서에 없음 (이미 해결된 것)
 - `marker/unknown-type`: 마커나 관리 문서 항목의 종류가 `config.markers.types` 에 없음
 
-변경 이력 안의 마커는 과거 기록이라 세지 않는다.
+변경 이력 안의 마커는 과거 기록이라 세지 않는다. 작업 문서(`docs/work/`)의 마커도 세지 않는다. 흡수 후 삭제되는 문서라, 그 안의 마커를 세면 plan 문서가 남아 있는 동안만 지적이 달라진다.
 
 ### 4-2. 관리 문서
 
@@ -328,6 +328,7 @@ JSON    "_pending": "style::api-version"
 - `pending/unknown-timepoint`
 - `pending/summary-missing`
 - `pending/summary-stale`
+- `pending/work-link`
 
 보류 항목을 `pending.md` 한 파일에 모으고 id 순으로 정렬한다.
 
@@ -380,11 +381,11 @@ JSON    "_pending": "style::api-version"
 
 등록 시점은 사용자가 확인을 마친 때다. plan-open 에서 분류한 항목은 plan-open 끝에, plan-run 중에 분류한 항목은 확인한 때에 등록한다. 마커보다 항목이 먼저 있어야 `marker/orphan` 이 나오지 않는다.
 
-plan-open 에서 등록한 항목은 바꿀 위치가 아직 없어 `marker/unmarked` 가 나온다. 남은 일이 드러나도록 그대로 두고, 지적을 없애려고 억제 주석이나 plan 문서의 임시 마커를 쓰지 않는다. 마커는 바꿀 위치가 생긴 단계에서 두고, plan-close 의 spec 반영까지 위치가 없으면 spec 의 해당 절에 둔다.
+plan-open 에서 등록한 항목은 바꿀 위치가 아직 없어 `marker/unmarked` 가 나온다. 남은 일이 드러나도록 그대로 두고, 지적을 없애려고 억제 주석을 쓰지 않는다. 작업 문서의 마커는 세지 않으므로 plan 문서에 마커를 적어도 이 지적은 그대로 나온다. 마커는 바꿀 위치가 생긴 단계에서 두고, plan-close 의 spec 반영까지 위치가 없으면 spec 의 해당 절에 둔다.
 
 - 코드나 문서 위치(마커, `참조:` 줄)와 연결된 항목만 담는다. 위치와 관계없는 아이디어는 이슈 트래커에 둔다
 - 슬러그만 두지 않는다. 무엇이 남았는지 알 수 있어야 한다
-- 항목 본문이 정본이다. 상세 설계가 이미 있으면 작업 문서(`docs/work/`)나 조사 문서를 링크할 수 있다. 작업 문서가 흡수되어 삭제되면 링크가 깨지므로(`link/target`) plan-close 에서 그 항목을 갱신한다
+- 항목 본문이 정본이다. 상세 설계가 이미 있으면 조사 문서를 링크할 수 있다. 작업 문서(`docs/work/`)는 흡수 후 삭제되므로 링크하거나 경로를 적지 않고, 필요한 내용은 항목 본문에 적는다 (검사: `pending/work-link`)
 - 해결되면 항목을 지운다. 단순 해소는 변경 이력에도 적지 않는다 (`git log -p` 가 기록을 갖는다). slug 가 다른 항목으로 흡수된 경우만 이력에 메모한다
 
 **자동 생성**
@@ -414,6 +415,7 @@ plan-open 에서 등록한 항목은 바꿀 위치가 아직 없어 `marker/unma
 검사:
 - `plan/unanswered`
 - `plan/unfinished-step`
+- `plan/unreflected`
 
 작업 문서는 닫기 전에 `npx specthread check --close <문서>` 로 확인한다. plan-close 가 이 명령을 실행한다. 작업 중에는 확인할 항목과 진행하지 않은 단계가 남아 있는 것이 정상이라, `--close` 없는 일반 검사에서는 이 검사를 하지 않는다.
 
@@ -421,8 +423,18 @@ plan-open 에서 등록한 항목은 바꿀 위치가 아직 없어 `marker/unma
 |-----|---------------|
 | `plan/unanswered` | 확인 필요 절의 표에 행이 없다 |
 | `plan/unfinished-step` | 작업 단계 절 표의 상태가 모두 `완료` 또는 `건너뜀` 이다 |
+| `plan/unreflected` | 예상 산출물 절의 반영 대상 표에 링크한 문서마다 plan 을 시작한 뒤 바뀐 흔적이 있다 |
 
 절 이름과 표 형식은 [`plan.md` 템플릿](./templates/plan.md)이 갖는다. 절이나 표가 없으면 검사하지 않는다.
+
+`plan/unreflected` 는 대상 문서마다 아래 두 조건을 확인하고, 하나라도 맞지 않으면 지적한다.
+
+- 날짜: 변경 이력에 plan 시작일 이후(같은 날 포함) 줄이 있다. plan 시작일은 plan 변경 이력의 가장 이른 날짜다
+- git: 기준 커밋 이후 본문(변경 이력 절 밖)이 바뀌었다. 커밋하지 않은 변경과 새로 만든 문서도 바뀐 것으로 본다. git 저장소가 아니거나 기준 커밋이 없으면 확인하지 않는다
+
+기준 커밋은 plan 문서를 추가한 커밋의 바로 앞 커밋이다. plan 문서를 커밋하지 않았으면 plan 시작일 전 마지막 커밋이다.
+
+관리 문서(`pending.md`)는 해결한 항목을 변경 이력에 적지 않으므로 확인하지 않는다. plan-close 를 시작할 때는 반영 전이라 이 지적이 나오는 것이 정상이다.
 
 ## 7. 규칙 변경 절차
 

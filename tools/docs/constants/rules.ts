@@ -58,12 +58,16 @@ export const RULE = {
     SUMMARY_STALE: 'pending/summary-stale',
     /** 문서의 보류 사항 절이 관리 문서 백링크와 어긋난다. 절이 없는 문서는 대상 밖 */
     SECTION_STALE: 'pending/section-stale',
+    /** 관리 문서가 작업 문서를 링크하거나 그 경로를 적었다. 작업 문서는 흡수 후 삭제된다 */
+    WORK_LINK: 'pending/work-link',
   },
   PLAN: {
     /** 닫으려는 plan 의 확인 필요 표에 행이 남았다 */
     UNANSWERED: 'plan/unanswered',
     /** 닫으려는 plan 에 `완료`·`건너뜀` 이 아닌 작업 단계가 있다 */
     UNFINISHED_STEP: 'plan/unfinished-step',
+    /** 닫으려는 plan 의 반영 대상 문서에 plan 을 시작한 뒤 바뀐 흔적이 없다 */
+    UNREFLECTED: 'plan/unreflected',
   },
   REFERENCE: {
     /** 참조 절이 없다 */
