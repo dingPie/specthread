@@ -45,7 +45,7 @@ const collectRepoFindings = (index: DocIndex): Finding[] =>
  * `close` 로 plan 문서를 주면 그 문서의 종료 검사를 더한다 (`check --close`).
  */
 export const runCheck = (index: DocIndex, close?: IndexedFile): Finding[] => {
-  const closeFindings = close === undefined ? [] : checkPlanClose(close);
+  const closeFindings = close === undefined ? [] : checkPlanClose(close, index);
   const candidates = [...collectFindings(index), ...closeFindings];
   const fileFindings = candidates.filter(
     (f) => !isSkipped(f, index.config) && !isIgnored(index, f),

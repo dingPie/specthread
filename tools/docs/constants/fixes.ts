@@ -41,6 +41,8 @@ export const FIX: Record<RuleId, string> = {
   [RULE.PLAN.UNANSWERED]:
     '사용자에게 물어 확정하면 본문에 반영하고, 이번 작업에서 하지 않기로 하면 pending 에 등록해 id 와 함께 다루지 않는 항목으로 옮긴 뒤 행을 지운다',
   [RULE.PLAN.UNFINISHED_STEP]: '단계를 끝내고 `완료` 로 바꾸거나, 사용자와 정해 `건너뜀` 으로 바꾼다',
+  [RULE.PLAN.UNREFLECTED]:
+    '반영 대상 문서에 이 plan 의 결정을 반영하고 변경 이력에 한 줄을 적는다. plan-close 를 시작할 때는 반영 전이라 나오는 것이 정상이다',
 
   [RULE.REFERENCE.MISSING]: GEN,
   [RULE.REFERENCE.STALE]: GEN,

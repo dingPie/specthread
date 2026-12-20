@@ -4,6 +4,7 @@
 import { existsSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import type { PathConfig } from '../config.schema.ts';
+import { reflectBasis, shortCommit } from '../checks/plan.ts';
 import { EXIT } from '../constants/exit.ts';
 import { WORK_DIR } from '../constants/paths.ts';
 import { runCheck } from '../run-check.ts';
@@ -99,6 +100,22 @@ for (const f of index.files.values()) {
   pendingItems += f.pendingItems.length;
 }
 
+/** 반영 확인 대상 수와 기준. 어느 기준으로 확인했는지 보여 git 단계를 건너뛴 것을 알 수 있게 한다 */
+const reflectLabel = (file: IndexedFile): string => {
+  const { targets, start, base } = reflectBasis(file, index);
+  if (targets.length === 0) return '반영 확인 대상 없음';
+
+  const basis: string[] = [];
+  if (start !== null) {
+    basis.push('날짜');
+  }
+  if (base !== null) {
+    basis.push(`git ${shortCommit(base)} 이후`);
+  }
+  const shown = basis.length === 0 ? '확인 기준 없음' : basis.join(', ');
+  return `반영 확인 ${targets.length}개: ${shown}`;
+};
+
 let ignoredLines = 0;
 for (const f of index.files.values()) {
   ignoredLines += f.ignored.size;
@@ -116,7 +133,7 @@ const summary = {
   ],
 };
 if (closeFile !== undefined) {
-  summary.lines.push(`종료 검사 ${closeFile.path}`);
+  summary.lines.push(`종료 검사 ${closeFile.path} (${reflectLabel(closeFile)})`);
 }
 
 const findings = runCheck(index, closeFile);

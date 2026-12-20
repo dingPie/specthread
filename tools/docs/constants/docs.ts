@@ -28,5 +28,8 @@ export const PLAN_CONFIRM = { SECTION: '확인 필요', ITEM: '항목' } as cons
 
 export const PLAN_STEPS = { SECTION: '작업 단계', TASK: '작업', STATUS: '상태' } as const;
 
+/** 예상 산출물 절의 반영 대상 표. `문서` 칸에 링크한 문서를 반영 확인 대상으로 본다 */
+export const PLAN_REFLECT = { SECTION: '예상 산출물', DOC: '문서' } as const;
+
 /** plan 을 닫을 수 있는 작업 단계 상태 */
 export const CLOSED_STEP_STATUSES: readonly string[] = ['완료', '건너뜀'];

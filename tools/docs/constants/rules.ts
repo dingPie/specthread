@@ -66,6 +66,8 @@ export const RULE = {
     UNANSWERED: 'plan/unanswered',
     /** 닫으려는 plan 에 `완료`·`건너뜀` 이 아닌 작업 단계가 있다 */
     UNFINISHED_STEP: 'plan/unfinished-step',
+    /** 닫으려는 plan 의 반영 대상 문서에 plan 을 시작한 뒤 바뀐 흔적이 없다 */
+    UNREFLECTED: 'plan/unreflected',
   },
   REFERENCE: {
     /** 참조 절이 없다 */
