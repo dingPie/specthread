@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { colorEnabled } from '../utils/report.ts';
 import { cli, makeProject, type Project } from './project-fixture.ts';
 
 const withProject = (fn: (p: Project) => void) => () => {
@@ -67,3 +68,21 @@ test(
     assert.match(r.stdout, /→ 꼬리 절을 참조 → 보류 사항 → 변경 이력 순서로 옮긴 뒤 npx specthread gen --write/);
   }),
 );
+
+test(
+  'check 는 터미널이 아니면 색 코드 없이 출력한다',
+  withProject((p) => {
+    p.write('docs/a.md', ['# a', '', '## 1. 개요', ''].join('\n'));
+    const r = cli(p.root, 'check');
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /^ +\d+  toc\/missing  /m);
+    assert.doesNotMatch(r.stdout, /\x1b\[/);
+  }),
+);
+
+test('색은 터미널이고 NO_COLOR 가 비어 있을 때만 쓴다', () => {
+  assert.equal(colorEnabled({ isTTY: true, noColor: undefined }), true);
+  assert.equal(colorEnabled({ isTTY: true, noColor: '' }), true);
+  assert.equal(colorEnabled({ isTTY: true, noColor: '1' }), false);
+  assert.equal(colorEnabled({ isTTY: false, noColor: undefined }), false);
+});

@@ -14,6 +14,22 @@ const BOLD = "\x1b[1m";
 const DIM = "\x1b[2m";
 const RESET = "\x1b[0m";
 
+export interface ColorEnv {
+  isTTY: boolean;
+  noColor: string | undefined;
+}
+
+/**
+ * 색을 쓸지. 터미널이 아니면 쓰지 않는다 - 에이전트의 셸 도구와 파이프는 터미널이 아니고,
+ * 규칙 이름에 붙은 제어 문자가 grep 과 줄 나누기를 어긋나게 한다.
+ * `NO_COLOR` 가 비어 있지 않으면 터미널이어도 쓰지 않는다 (no-color.org).
+ */
+export const colorEnabled = ({ isTTY, noColor }: ColorEnv): boolean =>
+  isTTY && (noColor === undefined || noColor === "");
+
+const paint = (enabled: boolean) => (code: string, text: string) =>
+  enabled ? `${code}${text}${RESET}` : text;
+
 /**
  * 지적을 파일별로 묶어 출력하고 규칙별 집계를 붙인다.
  *
@@ -25,13 +41,19 @@ export const report = (
   findings: Finding[],
   summary: { title: string; lines: string[] },
 ): number => {
-  console.log(`${BOLD}${summary.title}${RESET}`);
+  const enabled = colorEnabled({
+    isTTY: process.stdout.isTTY === true,
+    noColor: process.env.NO_COLOR,
+  });
+  const style = paint(enabled);
+
+  console.log(style(BOLD, summary.title));
   for (const line of summary.lines) {
     console.log(`  ${line}`);
   }
 
   if (findings.length === 0) {
-    console.log(`\n${BOLD}지적 없음${RESET}`);
+    console.log(`\n${style(BOLD, "지적 없음")}`);
     return EXIT.OK;
   }
 
@@ -42,12 +64,12 @@ export const report = (
     byFile.set(f.file, list);
   }
 
-  console.log(`\n${BOLD}지적 ${findings.length} 건${RESET}`);
+  console.log(`\n${style(BOLD, `지적 ${findings.length} 건`)}`);
   for (const [file, list] of [...byFile.entries()].sort()) {
     console.log(`\n  ${file}`);
     for (const f of list.sort((a, b) => a.line - b.line)) {
       console.log(
-        `    ${String(f.line).padStart(5)}  ${DIM}${f.rule}${RESET}  ${f.message}`,
+        `    ${String(f.line).padStart(5)}  ${style(DIM, f.rule)}  ${f.message}`,
       );
     }
   }
@@ -57,7 +79,7 @@ export const report = (
     byRule.set(f.rule, (byRule.get(f.rule) ?? 0) + 1);
   }
   const width = Math.max(...[...byRule.keys()].map((rule) => rule.length));
-  console.log(`\n${BOLD}규칙별${RESET}`);
+  console.log(`\n${style(BOLD, "규칙별")}`);
   for (const [rule, n] of [...byRule.entries()].sort((a, b) => b[1] - a[1])) {
     console.log(
       `  ${String(n).padStart(5)}  ${rule.padEnd(width)}  → ${FIX[rule]}`,
