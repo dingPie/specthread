@@ -13,12 +13,16 @@ export const checkToc = (index: DocIndex): Finding[] => {
   const findings: Finding[] = [];
 
   for (const file of index.files.values()) {
-    if (singleTitle(file) === null || !isDoc(file)) continue;
+    if (singleTitle(file) === null || !isDoc(file)) {
+      continue;
+    }
 
     // `##` 절이 없으면 목차를 둘 이유가 없다
     const expected = tocBlock(file.headings);
 
-    if (expected.length === 0) continue;
+    if (expected.length === 0) {
+      continue;
+    }
 
     if (file.tocBlock === null) {
       findings.push({

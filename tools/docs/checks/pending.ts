@@ -6,6 +6,7 @@
  * 형식이 다르다 - 뷰는 `li`, 정본은 `###` 헤딩이다.
  */
 import { posix } from 'node:path';
+
 import type { SpecthreadConfig } from '../config.schema.ts';
 import { PENDING_PATH, WORK_DIR } from '../constants/paths.ts';
 import { ITEM_AS_LI, ITEM_HEADING, TIMEPOINT_LINE, timepointGlobal } from '../constants/patterns.ts';
@@ -32,6 +33,13 @@ const TIMEPOINT_INLINE = timepointGlobal();
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+/** 항목의 헤딩이나 본문 한 줄 */
+interface ItemLine {
+  path: string;
+  line: number;
+  text: string;
+}
+
 /**
  * 항목 헤딩 하나. 제목만 담고 시점·본문은 아래 줄이 갖는다.
  *
@@ -39,7 +47,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
  * 마일스톤이 밀릴 때마다 그 항목을 가리키는 링크가 전부 깨진다. `§4-1` 이 같은 이유로
  * 마커에서 시점을 뺐다.
  */
-const inspectHeading = (path: string, line: number, title: string): Finding[] => {
+const inspectHeading = ({ path, line, text: title }: ItemLine): Finding[] => {
   const findings: Finding[] = [];
   const at = (rule: Finding['rule'], message: string) =>
     findings.push({ file: path, line, rule, message });
@@ -60,14 +68,7 @@ const inspectHeading = (path: string, line: number, title: string): Finding[] =>
   return findings;
 };
 
-/** 항목 본문 한 줄 */
-interface BodyLine {
-  path: string;
-  line: number;
-  text: string;
-}
-
-const inspectBody = ({ path, line, text }: BodyLine): Finding[] => {
+const inspectBody = ({ path, line, text }: ItemLine): Finding[] => {
   const findings: Finding[] = [];
 
   if (ITEM_AS_LI.test(text)) {
@@ -91,12 +92,20 @@ const inspectBody = ({ path, line, text }: BodyLine): Finding[] => {
   return findings;
 };
 
+/** 시점 줄을 찾기 시작할 항목 헤딩 */
+interface HeadingAt {
+  line: number;
+  config: SpecthreadConfig;
+}
+
 /** 항목 헤딩 다음 첫 내용 줄이 시점인지, 해결 예정 라벨이 정의된 것인지 */
-const inspectTimepoint = (file: IndexedFile, at: number, config: SpecthreadConfig): Finding[] => {
+const inspectTimepoint = (file: IndexedFile, { line: at, config }: HeadingAt): Finding[] => {
   const { timepoints } = config.markers;
   for (let i = at; i < file.lines.length; i++) {
     const line = file.lines[i].trim();
-    if (line === '') continue;
+    if (line === '') {
+      continue;
+    }
 
     const stamp = TIMEPOINT_LINE.exec(line);
     if (stamp === null) {
@@ -194,9 +203,13 @@ const inspectPendingSection = (index: DocIndex): Finding[] => {
   const findings: Finding[] = [];
 
   for (const file of index.files.values()) {
-    if (file.path === PENDING_PATH || file.pendingSection === null) continue;
+    if (file.path === PENDING_PATH || file.pendingSection === null) {
+      continue;
+    }
     // 작업 문서는 생성 대상이 아니다 (pendingSectionBlock 과 같은 조건).
-    if (isWorkDoc(file.path)) continue;
+    if (isWorkDoc(file.path)) {
+      continue;
+    }
 
     const expected = pendingSectionBlock(file, byTarget);
     const actual = file.lines.slice(file.pendingSection.start - 1, file.pendingSection.end);
@@ -230,6 +243,7 @@ const WORK_DOC_MENTION = new RegExp(`${WORK_DIR}/[^\\s\`'"()<>\\[\\]]+\\.md\\b`)
 /** 링크 대상이 작업 문서 폴더 안인지. 색인 경로는 OS 와 관계없이 `/` 로 잇는다 */
 const linksWorkDoc = (from: string, target: string): boolean => {
   const rel = posix.normalize(posix.join(posix.dirname(from), target)).replace(/\/$/, '');
+
   return rel !== WORK_DIR && isWorkDoc(rel);
 };
 
@@ -279,8 +293,8 @@ export const checkPending = (index: DocIndex): Finding[] => {
 
     const item = ITEM_HEADING.exec(raw);
     if (item) {
-      findings.push(...inspectHeading(file.path, line, item[2]));
-      findings.push(...inspectTimepoint(file, line, index.config));
+      findings.push(...inspectHeading({ path: file.path, line, text: item[2] }));
+      findings.push(...inspectTimepoint(file, { line, config: index.config }));
       return;
     }
     findings.push(...inspectBody({ path: file.path, line, text: raw }));

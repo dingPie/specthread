@@ -6,6 +6,7 @@
  * **같은 줄에서 왼쪽으로 가장 가까운 문서명** 을 대상으로 삼는다.
  */
 import { basename, dirname, extname, join, normalize } from "node:path";
+
 import { DEFAULT_FILE_KINDS } from "../config.schema.ts";
 import {
   anchorLinkLabelSpans,
@@ -20,6 +21,7 @@ const SECTION_REF = /§(\d+(?:-[0-9A-Za-z]+)*)/g;
 /** 문서 확장자를 뗀 이름. 문서 확장자가 아니면 그대로 둔다 */
 const stemOf = (base: string, docExts: string[]): string => {
   const ext = extname(base).toLowerCase();
+
   return docExts.includes(ext) ? base.slice(0, -ext.length) : base;
 };
 
@@ -34,6 +36,7 @@ const docFilePattern = (docExts: string[]): RegExp | null => {
   const alts = [...docExts]
     .sort((a, b) => b.length - a.length)
     .map((e) => e.slice(1).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+
   return new RegExp(`([A-Za-z0-9_./-]+\\.(?:${alts.join("|")}))(?![A-Za-z0-9])`, "gi");
 };
 
@@ -55,10 +58,19 @@ const buildNameMap = (paths: string[], docExts: string[]): Map<string, string[]>
     const base = basename(p);
     push(base, p);
     const stem = stemOf(base, docExts);
-    if (stem !== base) push(stem, p);
+    if (stem !== base) {
+      push(stem, p);
+    }
   }
   return map;
 };
+
+interface DocLookup {
+  /** 참조가 적힌 파일. 상대 경로를 이 위치 기준으로 푼다 */
+  fromFile: string;
+  docPaths: string[];
+  nameMap: Map<string, string[]>;
+}
 
 /**
  * 문서명 하나를 경로로 푼다. 적힌 형태에 따라 세 갈래로 나뉜다.
@@ -69,17 +81,15 @@ const buildNameMap = (paths: string[], docExts: string[]): Map<string, string[]>
  */
 const resolveDocName = (
   raw: string,
-  fromFile: string,
-  docPaths: string[],
-  nameMap: Map<string, string[]>,
+  { fromFile, docPaths, nameMap }: DocLookup,
 ): { path: string | null; reason: SectionRef["reason"] } => {
   // 상대 경로는 참조한 문서 위치를 기준으로 푼다. `../` 를 그냥 벗기면
   // `../../README.md` 가 `README.md` 가 되어 어느 디렉터리의 문서인지 알 수 없다.
   if (/^\.{1,2}\//.test(raw)) {
     const resolved = normalize(join(dirname(fromFile), raw));
-    return docPaths.includes(resolved)
-      ? { path: resolved, reason: "resolved" }
-      : { path: null, reason: "unknown-doc" };
+    if (docPaths.includes(resolved)) return { path: resolved, reason: "resolved" };
+
+    return { path: null, reason: "unknown-doc" };
   }
   // `spec/player.md` 처럼 경로 조각이 붙은 형태는 접미 일치로 찾는다
   if (raw.includes("/")) {
@@ -124,6 +134,7 @@ const nearestDocName = (
     return null;
   }
   const best = candidates.reduce((a, b) => (b.end > a.end ? b : a));
+
   return /[가-힣]/.test(left.slice(best.end)) ? null : best.text;
 };
 
@@ -167,13 +178,19 @@ export const makeRefContext = ({
   const exts = docExts.map((e) => e.toLowerCase());
   const deny = new Set(ignoreDocNames);
   const stems = docPaths.map((p) => stemOf(basename(p), exts));
-  return {
-    docPaths,
-    nameMap: buildNameMap(docPaths, exts),
-    knownStems: new Set(stems.filter((k) => k.length > 2 && !deny.has(k))),
-    docFile: docFilePattern(exts),
-  };
+  const nameMap = buildNameMap(docPaths, exts);
+  const knownStems = new Set(stems.filter((k) => k.length > 2 && !deny.has(k)));
+  const docFile = docFilePattern(exts);
+
+  return { docPaths, nameMap, knownStems, docFile };
 };
+
+/** 절 참조를 뽑을 파일 */
+export interface RefSource {
+  path: string;
+  kind: FileKind;
+  lines: string[];
+}
 
 /**
  * 한 파일의 절 참조를 모두 뽑아 해소한다.
@@ -183,9 +200,7 @@ export const makeRefContext = ({
  * (표 안 `§4-1` 같은 것), 코드는 대상 불명으로 남긴다.
  */
 export const parseSectionRefs = (
-  path: string,
-  kind: FileKind,
-  lines: string[],
+  { path, kind, lines }: RefSource,
   { docPaths, nameMap, knownStems, docFile }: RefContext,
 ): SectionRef[] => {
   const out: SectionRef[] = [];
@@ -229,12 +244,11 @@ export const parseSectionRefs = (
         });
         continue;
       }
-      const { path: target, reason } = resolveDocName(
-        docName,
-        path,
+      const { path: target, reason } = resolveDocName(docName, {
+        fromFile: path,
         docPaths,
         nameMap,
-      );
+      });
       out.push({
         num: m[1],
         targetFile: target,
@@ -245,7 +259,10 @@ export const parseSectionRefs = (
       });
     }
   };
-  if (kind === "doc") eachContentLine(lines, scan);
-  else lines.forEach((l, i) => scan(l, i));
+  if (kind === "doc") {
+    eachContentLine(lines, scan);
+  } else {
+    lines.forEach((l, i) => scan(l, i));
+  }
   return out;
 };

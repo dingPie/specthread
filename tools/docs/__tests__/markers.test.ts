@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+
 import { checkMarkers } from '../checks/markers.ts';
 import { DEFAULT_CONFIG, type SpecthreadConfig } from '../config.schema.ts';
 import { PENDING_PATH } from '../constants/paths.ts';

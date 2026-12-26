@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+
 import { checkPending } from '../checks/pending.ts';
 import { DEFAULT_CONFIG } from '../config.schema.ts';
 import { PENDING_PATH } from '../constants/paths.ts';
@@ -12,6 +13,7 @@ const indexOf = (lines: string[], config = DEFAULT_CONFIG): DocIndex => {
   const path = PENDING_PATH;
   const parsed = parseMarkdown(path, lines);
   const file: IndexedFile = { ...parsed, kind: 'doc', lines, sectionRefs: [], ignored: new Set() };
+
   return {
     root: '/',
     files: new Map([[path, file]]),

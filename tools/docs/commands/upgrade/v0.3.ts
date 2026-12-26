@@ -3,6 +3,7 @@
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+
 import { TAIL } from "../../constants/docs.ts";
 import {
   PENDING_PATH,
@@ -40,6 +41,7 @@ const skillSteps = (ctx: UpgradeContext): Step[] => {
     "아래 스킬은 패키지에서 제거됐어. 내가 고친 부분이 없으면 지우고, 있으면 알려줘.",
     ...bullets(found),
   ];
+
   return [step];
 };
 
@@ -71,6 +73,7 @@ const tailSteps = (ctx: UpgradeContext): Step[] => {
       "목차와 그 절 내용은 마지막 단계의 `gen --write` 가 다시 만들어.",
     ...bullets(docs),
   ];
+
   return [step];
 };
 

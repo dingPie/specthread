@@ -18,7 +18,7 @@ import { slugify } from '../utils/anchor.ts';
 import { hasIgnoreComment } from '../utils/ignore.ts';
 import { eachContentLine } from '../utils/parse.ts';
 import { isWorkDoc } from '../utils/scope.ts';
-import type { DocIndex, IndexedFile } from '../types.ts';
+import type { DocIndex, GenTarget, IndexedFile } from '../types.ts';
 
 /** 관리 문서인지. 표는 그 한 파일에만 붙는다 */
 export const isPendingDoc = (file: IndexedFile): boolean => file.path === PENDING_PATH;
@@ -40,7 +40,12 @@ export interface SummaryRow {
  * 항목이 없는 절은 다음 `##` 앞까지다 - 표를 넣을 자리는 있지만 넣을 것이 없다.
  * 코드블록 안의 헤딩은 예시라서 절이나 항목으로 보지 않는다.
  */
-type SectionRange = { heading: number; blockStart: number; blockEnd: number; items: number[] };
+interface SectionRange {
+  heading: number;
+  blockStart: number;
+  blockEnd: number;
+  items: number[];
+}
 
 /** 첫 항목 바로 위의 억제 주석은 그 항목의 것이라 표 자리에서 뺀다 */
 const endBeforeIgnore = (lines: string[], range: SectionRange): number => {
@@ -73,7 +78,9 @@ const sections = (lines: string[]): SectionRange[] => {
       return;
     }
     // 첫 항목 앞까지만 표 자리다. 항목이 나온 뒤의 줄은 본문이다
-    if (cur.items.length === 0) cur.blockEnd = i + 1;
+    if (cur.items.length === 0) {
+      cur.blockEnd = i + 1;
+    }
   });
   return out.filter((s) => s.items.length > 0);
 };
@@ -82,9 +89,13 @@ const sections = (lines: string[]): SectionRange[] => {
 const markerSites = (index: DocIndex): Map<string, number> => {
   const out = new Map<string, number>();
   for (const file of index.files.values()) {
-    if (isWorkDoc(file.path)) continue;
+    if (isWorkDoc(file.path)) {
+      continue;
+    }
     for (const marker of file.markers) {
-      if (marker.slug === '') continue;
+      if (marker.slug === '') {
+        continue;
+      }
       const id = `${marker.kind}::${marker.slug}`;
       out.set(id, (out.get(id) ?? 0) + 1);
     }
@@ -92,30 +103,38 @@ const markerSites = (index: DocIndex): Map<string, number> => {
   return out;
 };
 
+/** 표 행을 만들 절. `items` 는 그 절 항목 헤딩의 줄 번호다 */
+interface SectionItems {
+  lines: string[];
+  items: number[];
+}
+
 /** 절 안 항목을 표 행으로. 시점은 항목 첫 본문 줄에서 읽는다 */
-const rows = (lines: string[], itemLines: number[], sites: Map<string, number>): SummaryRow[] =>
+const rows = ({ lines, items: itemLines }: SectionItems, sites: Map<string, number>): SummaryRow[] =>
   itemLines.map((at) => {
     const m = ITEM_HEADING.exec(lines[at - 1]);
-    if (m === null) throw new Error(`항목 헤딩이 아니다 - ${at}`);
+    if (m === null) {
+      throw new Error(`항목 헤딩이 아니다 - ${at}`);
+    }
 
     // 헤딩 다음 첫 내용 줄이 시점이다. 없으면 검사기가 따로 지적한다
     let timepoint: string | null = null;
     for (let i = at; i < lines.length; i++) {
       const line = lines[i].trim();
-      if (line === '') continue;
+      if (line === '') {
+        continue;
+      }
       const stamp = TIMEPOINT_LINE.exec(line);
       timepoint = stamp?.[2]?.trim() ?? null;
       break;
     }
 
     const slug = m[1];
-    return {
-      slug,
-      title: m[2].trim(),
-      anchor: slugify(lines[at - 1].replace(/^###\s+/, '')),
-      timepoint,
-      sites: sites.get(slug) ?? 0,
-    };
+    const title = m[2].trim();
+    const anchor = slugify(lines[at - 1].replace(/^###\s+/, ''));
+    const siteCount = sites.get(slug) ?? 0;
+
+    return { slug, title, anchor, timepoint, sites: siteCount };
   });
 
 /** 표 블록. 절 헤딩과 첫 항목 사이에 놓일 모양 그대로 (앞뒤 빈 줄 포함) */
@@ -135,10 +154,11 @@ export const summaryBlocks = (
   index: DocIndex,
 ): { blockStart: number; blockEnd: number; block: string[] }[] => {
   const sites = markerSites(index);
+
   return sections(lines).map((s) => ({
     blockStart: s.blockStart,
     blockEnd: s.blockEnd,
-    block: summaryTable(rows(lines, s.items, sites)),
+    block: summaryTable(rows({ lines, items: s.items }, sites)),
   }));
 };
 
@@ -148,8 +168,7 @@ export const summaryBlocks = (
  * 절이 여럿이라 **아래 절부터** 갈아끼운다. 위를 먼저 고치면 아래 절의 줄 번호가 밀린다.
  */
 export const applySummary = (
-  file: IndexedFile,
-  lines: string[],
+  { file, lines }: GenTarget,
   index: DocIndex,
 ): string[] | null => {
   if (!isPendingDoc(file)) return null;
@@ -161,9 +180,13 @@ export const applySummary = (
   let changed = false;
   for (const { blockStart, blockEnd, block } of [...blocks].reverse()) {
     // 억제된 표는 손으로 관리하는 것이다
-    if (file.ignored.has(blockStart)) continue;
+    if (file.ignored.has(blockStart)) {
+      continue;
+    }
     const current = next.slice(blockStart - 1, blockEnd);
-    if (current.join('\n') === block.join('\n')) continue;
+    if (current.join('\n') === block.join('\n')) {
+      continue;
+    }
     next = [...next.slice(0, blockStart - 1), ...block, ...next.slice(blockEnd)];
     changed = true;
   }

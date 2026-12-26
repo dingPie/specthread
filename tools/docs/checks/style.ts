@@ -17,6 +17,7 @@ import type { DocIndex, Finding } from '../types.ts';
  */
 const enabledRuleIds = (index: DocIndex): readonly string[] => {
   const { features } = index.config;
+
   return ALL_RULE_IDS.filter((id) => {
     const group = id.split('/')[0];
     if (group === 'reference') return features.references;

@@ -14,18 +14,23 @@
  * _무엇이 옳은 내용인가_ 를 한곳에서만 정의하려면 이 방향이 맞다.
  */
 import { basename, dirname, extname, join, normalize } from "node:path";
+
 import type { SpecthreadConfig } from "../config.schema.ts";
 import { TAIL } from "../constants/docs.ts";
 import { docExtSet } from "../utils/scan.ts";
 import { wantsRefSection } from "../utils/scope.ts";
-import type { DocIndex, IndexedFile } from "../types.ts";
+import type { DocIndex, GenTarget, IndexedFile } from "../types.ts";
 
 /** 대상 하나와 그것을 가리킨 이 문서의 절 번호들 */
-type Target = { path: string; sections: string[] };
+interface Target {
+  path: string;
+  sections: string[];
+}
 
 /** 코드·데이터 대상인지. doc 확장자가 아니고 디렉터리도 아니면 코드로 본다 */
 const isCode = (path: string, docExts: Set<string>): boolean => {
   const ext = extname(path).toLowerCase();
+
   return ext !== "" && !docExts.has(ext);
 };
 
@@ -60,7 +65,9 @@ const collect = (file: IndexedFile): Target[] => {
 
   for (const link of file.links) {
     const path = link.target;
-    if (link.inTail || path === null) continue;
+    if (link.inTail || path === null) {
+      continue;
+    }
 
     let target = byPath.get(path);
     if (target === undefined) {
@@ -101,6 +108,7 @@ const labels = (from: string, targets: Target[]): Map<string, string> => {
 /** 항목 한 줄 */
 const line = (target: Target, label: string): string => {
   const sections = target.sections.map((s) => `§${s}`).join(", ");
+
   return `- [\`${label}\`](${target.path})${sections === "" ? "" : ` - ${sections}`}`;
 };
 
@@ -126,8 +134,12 @@ export const referenceBlock = (file: IndexedFile, config: SpecthreadConfig): str
 
   const out = [""];
   // 비는 갈래는 제목도 내지 않는다. 빈 제목만 남으면 아직 안 채운 것처럼 읽힌다
-  if (docs.length > 0) out.push("### 문서", "", ...render(docs), "");
-  if (code.length > 0) out.push("### 코드·데이터", "", ...render(code), "");
+  if (docs.length > 0) {
+    out.push("### 문서", "", ...render(docs), "");
+  }
+  if (code.length > 0) {
+    out.push("### 코드·데이터", "", ...render(code), "");
+  }
   return out;
 };
 
@@ -138,16 +150,19 @@ export const referenceBlock = (file: IndexedFile, config: SpecthreadConfig): str
  * §2-5) 뒤 두 개 중 먼저 오는 것 앞에 놓는다. 꼬리 절이 하나도 없으면 파일 끝에
  * 붙이고, 이때만 앞에 빈 줄을 하나 둔다 - 다른 자리는 앞 절이 이미 빈 줄로 끝난다.
  */
-const insert = (file: IndexedFile, lines: string[], block: string[]): string[] => {
+const insert = ({ file, lines }: GenTarget, block: string[]): string[] => {
   const nextTail = file.headings.find((h) => h.level === 2 && h.tail);
   if (nextTail !== undefined) {
     const at = nextTail.line - 1;
+
     return [...lines.slice(0, at), `## ${TAIL.REFS}`, ...block, ...lines.slice(at)];
   }
 
   // 파일 끝 빈 줄은 버린다. 블록이 빈 줄로 끝나므로 줄바꿈은 그쪽이 갖는다
   let end = lines.length;
-  while (end > 0 && lines[end - 1].trim() === "") end--;
+  while (end > 0 && lines[end - 1].trim() === "") {
+    end--;
+  }
   return [...lines.slice(0, end), "", `## ${TAIL.REFS}`, ...block];
 };
 
@@ -155,15 +170,14 @@ const insert = (file: IndexedFile, lines: string[], block: string[]): string[] =
  * 참조 절을 채우거나 새로 넣은 문서 줄 목록. 바꿀 것이 없으면 null.
  */
 export const applyReferences = (
-  file: IndexedFile,
-  lines: string[],
+  { file, lines }: GenTarget,
   index: DocIndex,
 ): string[] | null => {
   const block = referenceBlock(file, index.config);
   // 본문 링크가 없으면 참조 절을 둘 이유가 없다
   if (block.length === 0) return null;
 
-  if (file.refSection === null) return insert(file, lines, block);
+  if (file.refSection === null) return insert({ file, lines }, block);
 
   const { start, end } = file.refSection;
   // 억제된 블록은 손으로 관리하는 것이다

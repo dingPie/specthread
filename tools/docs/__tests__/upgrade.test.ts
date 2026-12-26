@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
+
 import { VERSIONS } from '../commands/upgrade/index.ts';
 import {
   MARKER_TYPES_COMMENT,
@@ -14,6 +15,7 @@ import { cli, makeProject, withProject } from './project-fixture.ts';
 
 const scaffoldText = (file: string): string => {
   const url = new URL(`../../../scaffold/${basename(file)}`, import.meta.url);
+
   return readFileSync(fileURLToPath(url), 'utf8');
 };
 

@@ -5,6 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+
 import {
   AGENT_TOOL_NAMES,
   AGENT_TOOLS,
@@ -96,6 +97,7 @@ const isContinued = (raw: Record<string, unknown>): boolean => {
   if (raw.stop_hook_active === true) return true;
 
   const count = raw.executionNum;
+
   return typeof count === "number" && count >= 1;
 };
 
@@ -118,7 +120,9 @@ const readHookInput = (): HookInput => {
   if (!isPlainObject(raw)) return UNREADABLE;
 
   const stop = eventNameOf(raw) === "Stop";
-  return { stop, continued: isContinued(raw) };
+  const continued = isContinued(raw);
+
+  return { stop, continued };
 };
 
 /** 훅에 돌려줄 응답 */
@@ -155,7 +159,9 @@ const stopFailure = ({ hook, input, text }: FailureInput): HookResponse => {
     decision: AGENT_TOOLS[hook].stopDecision,
     reason: `${FAILURE_HEADER}\n${text}`,
   };
-  return { stdout: JSON.stringify(reply), stderr: "", exit: EXIT.OK };
+  const stdout = JSON.stringify(reply);
+
+  return { stdout, stderr: "", exit: EXIT.OK };
 };
 
 const postEditFailure = ({ hook, text }: FailureInput): HookResponse => {
@@ -172,7 +178,9 @@ const postEditFailure = ({ hook, text }: FailureInput): HookResponse => {
       additionalContext: `${FAILURE_HEADER}\n${text}`,
     },
   };
-  return { stdout: JSON.stringify(reply), stderr: "", exit: EXIT.OK };
+  const stdout = JSON.stringify(reply);
+
+  return { stdout, stderr: "", exit: EXIT.OK };
 };
 
 const send = (response: HookResponse): never => {

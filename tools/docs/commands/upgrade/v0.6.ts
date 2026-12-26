@@ -8,6 +8,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+
 import { PLAN_CONFIRM } from "../../constants/docs.ts";
 import {
   CONFIG_PATH,
@@ -66,6 +67,7 @@ const confirmTableSteps = (ctx: UpgradeContext): Step[] => {
       "마지막으로 `상태`·`결정` 열을 지우고, 남은 행이 없으면 `해당 없음 - <이유>` 로 둬.",
     ...bullets(docs),
   ];
+
   return [step];
 };
 
@@ -150,6 +152,7 @@ const projectSteps = (ctx: UpgradeContext): Step[] => {
       `옮긴 뒤 \`${OLD_PROJECT_PATH}\` 를 지우고, 이 파일을 가리키는 링크를 고쳐줘`,
     ]),
   ];
+
   return [step];
 };
 

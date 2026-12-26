@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
+
 import { RULES_PATH } from '../constants/paths.ts';
 import { runCli, withProject, withTempDir } from './project-fixture.ts';
 

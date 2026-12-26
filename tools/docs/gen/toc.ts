@@ -11,7 +11,7 @@
 import { slugify } from "../utils/anchor.ts";
 import { parseHeadings } from "../utils/parse.ts";
 import { singleTitle } from "../utils/scope.ts";
-import type { Heading, IndexedFile } from "../types.ts";
+import type { GenTarget, Heading } from "../types.ts";
 
 /**
  * 목차 줄 목록. 목차를 둘 이유가 없으면 빈 배열.
@@ -27,6 +27,7 @@ export const tocLines = (headings: Heading[]): string[] =>
 /** 목차 블록 전체. 제목 다음에 놓일 모양 그대로 */
 export const tocBlock = (headings: Heading[]): string[] => {
   const lines = tocLines(headings);
+
   return lines.length === 0 ? [] : ["**목차**", "", ...lines];
 };
 
@@ -44,7 +45,7 @@ export const tocBlock = (headings: Heading[]): string[] => {
  * 헤딩은 색인이 아니라 넘겨받은 줄에서 다시 읽는다. 앞 생성기가 절을 새로 끼워
  * 넣었으면 그 절이 목차에 실려야 한다.
  */
-export const applyToc = (file: IndexedFile, lines: string[]): string[] | null => {
+export const applyToc = ({ file, lines }: GenTarget): string[] | null => {
   const block = tocBlock(parseHeadings(lines));
 
   // `##` 절이 없으면 목차를 둘 이유가 없다

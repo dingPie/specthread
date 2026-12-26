@@ -23,6 +23,7 @@ const splitCells = (line: string): string[] => {
   const withoutStart = trimmed.replace(/^\|/, "");
   const inner = withoutStart.replace(/\|$/, "");
   const cells = inner.split(/(?<!\\)\|/);
+
   return cells.map((cell) => cell.trim());
 };
 
@@ -75,5 +76,6 @@ export const sectionTable = (
 
   const [headerRow, ...rest] = tableRows;
   const rows = rest.filter((row) => !isSeparator(row.cells));
+
   return { header: headerRow.cells, rows };
 };

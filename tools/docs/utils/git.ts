@@ -5,6 +5,7 @@
  * 경로는 specthread 루트 기준 POSIX 상대 경로이고, 명령은 루트에서 실행한다.
  */
 import { spawnSync } from "node:child_process";
+
 import type { Range } from "../types.ts";
 
 /** git 명령의 출력. git 이 없거나 저장소가 아니거나 명령이 실패하면 null */

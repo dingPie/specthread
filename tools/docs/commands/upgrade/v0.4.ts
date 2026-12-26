@@ -34,6 +34,7 @@ const tidySteps = (ctx: UpgradeContext): Step[] => {
     `${lead} 아래 후보 중 저장소에 맞는 것을 \`tidy\` 에 적어줘. ${optOut}`,
     ...bullets(candidates),
   ];
+
   return [step];
 };
 

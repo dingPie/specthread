@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+
 import { DEFAULT_CONFIG } from '../config.schema.ts';
 import { parseMarkdown } from '../utils/parse.ts';
 import { applyReferences, referenceBlock } from '../gen/references.ts';
@@ -126,13 +127,13 @@ test('귀속 절이 없으면 접미사를 생략한다', () => {
 
 test('본문 링크가 없으면 참조 절을 만들지 않는다', () => {
   const file = indexed('# 제목', '## 1. 개요', '본문뿐');
-  assert.equal(applyReferences(file, file.lines, toIndex(file)), null);
+  assert.equal(applyReferences({ file, lines: file.lines }, toIndex(file)), null);
 });
 
 test('참조 절이 없으면 첫 꼬리 절 앞에 새로 넣는다', () => {
   const lines = ['# 제목', '## 1. 개요', '[a](./a.md)', '', '## 변경 이력', ''];
   const file = indexed(...lines);
-  assert.deepEqual(applyReferences(file, lines, toIndex(file)), [
+  assert.deepEqual(applyReferences({ file, lines }, toIndex(file)), [
     '# 제목',
     '## 1. 개요',
     '[a](./a.md)',
@@ -151,7 +152,7 @@ test('참조 절이 없으면 첫 꼬리 절 앞에 새로 넣는다', () => {
 test('꼬리 절이 하나도 없으면 파일 끝에 붙인다', () => {
   const lines = ['# 제목', '## 1. 개요', '[a](./a.md)', ''];
   const file = indexed(...lines);
-  assert.deepEqual(applyReferences(file, lines, toIndex(file)), [
+  assert.deepEqual(applyReferences({ file, lines }, toIndex(file)), [
     '# 제목',
     '## 1. 개요',
     '[a](./a.md)',
@@ -177,7 +178,7 @@ test('참조 절을 채우고 두 번째 실행에서는 바꾸지 않는다', (
     '## 변경 이력',
   ];
   const file = indexed(...lines);
-  const first = applyReferences(file, lines, toIndex(file));
+  const first = applyReferences({ file, lines }, toIndex(file));
   assert.deepEqual(first, [
     '# 제목',
     '## 1. 개요',
@@ -192,5 +193,5 @@ test('참조 절을 채우고 두 번째 실행에서는 바꾸지 않는다', (
   ]);
   assert.notEqual(first, null);
   const file2 = indexed(...(first ?? []));
-  assert.equal(applyReferences(file2, first ?? [], toIndex(file2)), null);
+  assert.equal(applyReferences({ file: file2, lines: first ?? [] }, toIndex(file2)), null);
 });

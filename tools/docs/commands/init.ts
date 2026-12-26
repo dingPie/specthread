@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+
 import { readConfig } from "../config-loader.ts";
 import { DEFAULT_CONFIG } from "../config.schema.ts";
 import { EXIT } from "../constants/exit.ts";
@@ -239,6 +240,7 @@ const SOURCE_LABEL: Record<ToolSource, string> = {
 /** 순서와 관계없이 비교하기 위한 값 */
 const toolKey = (tools: AgentToolName[]): string => {
   const sorted = [...tools].sort();
+
   return sorted.join(",");
 };
 

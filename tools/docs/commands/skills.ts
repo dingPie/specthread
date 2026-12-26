@@ -12,6 +12,7 @@ import {
   symlinkSync,
 } from "node:fs";
 import { dirname, join, relative } from "node:path";
+
 import { SHARED_SKILLS_DIR, SKILL_FILE } from "../constants/ecosystem.ts";
 
 export interface SkillLayout {
@@ -30,6 +31,7 @@ export const skillLayout = (dirs: string[]): SkillLayout | null => {
   const hasShared = unique.includes(SHARED_SKILLS_DIR);
   const source = hasShared ? SHARED_SKILLS_DIR : unique[0];
   const links = unique.filter((dir) => dir !== source);
+
   return { source, links };
 };
 
@@ -65,6 +67,7 @@ export interface LinkInput {
 /** 사용자가 더한 파일이 있으면 폴더를 지우지 않는다 */
 const onlySkillFile = (dir: string): boolean => {
   const names = readdirSync(dir);
+
   return names.every((name) => name === SKILL_FILE);
 };
 
@@ -101,6 +104,7 @@ export const linkSkill = ({
   }
   if (stat.isSymbolicLink()) {
     const current = readlinkSync(linkPath);
+
     return current === relativeTarget ? "unchanged" : "foreign";
   }
   if (!stat.isDirectory()) return "foreign";

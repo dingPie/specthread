@@ -22,6 +22,7 @@ import type { DocIndex, Finding, IndexedFile } from './types.ts';
 /** 활성 검사의 지적 전부. 범위 판정 전이다 */
 export const collectFindings = (index: DocIndex): Finding[] => {
   const { features } = index.config;
+
   return [
     ...checkHeadings(index),
     ...checkToc(index),
@@ -50,5 +51,6 @@ export const runCheck = (index: DocIndex, close?: IndexedFile): Finding[] => {
   const fileFindings = candidates.filter(
     (f) => !isSkipped(f, index.config) && !isIgnored(index, f),
   );
+
   return [...fileFindings, ...collectRepoFindings(index)];
 };

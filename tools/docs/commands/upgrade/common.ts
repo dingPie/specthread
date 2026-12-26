@@ -3,6 +3,7 @@
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+
 import { DEFAULT_CONFIG, type PathConfig } from "../../config.schema.ts";
 import { AGENTS_SECTION } from "../../constants/scaffold.ts";
 import { normalizeConfigPath, underPath } from "../../utils/path-match.ts";

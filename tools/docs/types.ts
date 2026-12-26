@@ -110,6 +110,15 @@ export interface IndexedFile {
   ignored: Set<number>;
 }
 
+/**
+ * 생성기가 고칠 문서. `lines` 는 앞 생성기가 고친 결과라 `file.lines` 와 다를 수 있다.
+ * 줄 번호는 `file` 의 색인 기준이다.
+ */
+export interface GenTarget {
+  file: IndexedFile;
+  lines: string[];
+}
+
 /** 색인 전체 */
 export interface DocIndex {
   /** 프로젝트 루트 절대 경로. 색인 경로는 여기 기준 상대 경로다 */

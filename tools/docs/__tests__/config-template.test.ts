@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+
 import { renderConfig } from '../commands/config-template.ts';
 import { DEFAULT_CONFIG } from '../config.schema.ts';
 import { loadConfig } from '../config-loader.ts';

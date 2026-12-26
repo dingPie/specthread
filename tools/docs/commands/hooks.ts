@@ -6,6 +6,7 @@
  */
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+
 import {
   AGENT_TOOLS,
   type AgentToolName,
@@ -55,11 +56,13 @@ const commandOf = (handler: unknown): string => {
 /** specthread 가 넣은 형태 그대로인 명령인지. 고쳐 쓴 명령은 사용자 것으로 보고 바꾸지 않는다 */
 const isOwnCommand = (command: string, tool: AgentToolName): boolean => {
   const trimmed = command.trim();
+
   return trimmed === tidyHookCommand(tool);
 };
 
 const isOwnHandler = (handler: unknown, tool: AgentToolName): boolean => {
   const command = commandOf(handler);
+
   return isOwnCommand(command, tool);
 };
 
@@ -114,6 +117,7 @@ const hasOwnHook = (
 ): boolean => {
   const groups = allHandlerGroups(parent);
   const handlers = groups.flat();
+
   return handlers.some((handler) => isOwnHandler(handler, tool));
 };
 
@@ -217,5 +221,6 @@ export const hasTidyHook = (cwd: string, tool: AgentToolName): boolean => {
   if (settings === null) return false;
 
   const text = JSON.stringify(settings);
+
   return text.includes(TIDY_HOOK_MARK);
 };

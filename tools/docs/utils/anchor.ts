@@ -22,5 +22,7 @@ export const slugify = (text: string): string =>
  */
 export const splitHeadingNum = (raw: string): { num: string | null; title: string } => {
   const m = /^(\d+(?:-[0-9A-Za-z]+)*)\.\s+(.*)$/.exec(raw);
-  return m ? { num: m[1], title: m[2] } : { num: null, title: raw };
+  if (m === null) return { num: null, title: raw };
+
+  return { num: m[1], title: m[2] };
 };

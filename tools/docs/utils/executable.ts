@@ -5,6 +5,7 @@
  */
 import { existsSync } from "node:fs";
 import { delimiter, join } from "node:path";
+
 import { LOCAL_RUNNERS, PACKAGE_MANAGERS } from "../constants/ecosystem.ts";
 import { readJsonObject } from "./fs.ts";
 import { isPlainObject } from "./type-guards.ts";
@@ -14,6 +15,7 @@ const pathExtensions = (): string[] => {
   if (process.platform !== "win32") return [""];
 
   const exts = (process.env.PATHEXT ?? ".EXE;.CMD;.BAT").split(";");
+
   return ["", ...exts];
 };
 
@@ -35,6 +37,7 @@ const localBin = (root: string, name: string): boolean =>
 const hasScript = (root: string, name: string): boolean => {
   const pkg = readJsonObject(join(root, "package.json"));
   const scripts = pkg?.scripts;
+
   return isPlainObject(scripts) && typeof scripts[name] === "string";
 };
 
@@ -93,6 +96,7 @@ export const missingExecutable = (
     const target = firstOperand(tokens.slice(1));
     const found =
       target === undefined || localBin(root, target) || onPath(target);
+
     return found ? null : target;
   }
 

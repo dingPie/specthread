@@ -14,11 +14,17 @@ export const checkChangeLog = (index: DocIndex): Finding[] => {
   const findings: Finding[] = [];
 
   for (const file of index.files.values()) {
-    if (!isDoc(file)) continue;
-    if (file.changeLogDates.length < 2) continue;
+    if (!isDoc(file)) {
+      continue;
+    }
+    if (file.changeLogDates.length < 2) {
+      continue;
+    }
     const dates = file.changeLogDates;
     const bad = dates.findIndex((d, i) => i > 0 && d < dates[i - 1]);
-    if (bad < 0) continue;
+    if (bad < 0) {
+      continue;
+    }
 
     const heading = file.headings.find((h) => h.title === TAIL.CHANGELOG);
     findings.push({

@@ -14,7 +14,9 @@ export const checkHeadings = (index: DocIndex): Finding[] => {
   const findings: Finding[] = [];
 
   for (const file of index.files.values()) {
-    if (!isDoc(file)) continue;
+    if (!isDoc(file)) {
+      continue;
+    }
 
     // 제목이 둘이면 목차를 어디에 둘지 정할 근거가 없다. 생성기도 이 문서를 건너뛴다
     const titles = titleHeadings(file);
@@ -40,7 +42,9 @@ export const checkHeadings = (index: DocIndex): Finding[] => {
 
     for (const heading of file.headings) {
       // 꼬리 이름과 겹치는 제목만 본다. 나머지는 이 검사의 관심 밖이다
-      if (!TAIL_NAMES.includes(heading.title as (typeof TAIL_NAMES)[number])) continue;
+      if (!TAIL_NAMES.includes(heading.title as (typeof TAIL_NAMES)[number])) {
+        continue;
+      }
 
       // 번호가 붙었으면 본문 절로 쓰려 한 것이거나 꼬리 절에 번호를 남긴 것이다.
       // 둘을 가릴 수 없으므로 위치로 판단한다 - 뒤에 번호 있는 `##` 이 더 오면 본문이다

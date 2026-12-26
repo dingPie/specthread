@@ -1,5 +1,6 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
+
 import type { SpecthreadConfig, SkipCheckEntry } from "./config.schema.ts";
 import { DEFAULT_CONFIG } from "./config.schema.ts";
 import { AGENT_TOOL_NAMES, isAgentToolName } from "./constants/ecosystem.ts";
@@ -33,15 +34,21 @@ const stripJsonComments = (text: string): string => {
     }
 
     if (inString) {
-      if (ch === "\\") escapeNext = true;
-      if (ch === '"') inString = false;
+      if (ch === "\\") {
+        escapeNext = true;
+      }
+      if (ch === '"') {
+        inString = false;
+      }
       result += ch;
       i++;
       continue;
     }
 
     if (ch === "/" && text[i + 1] === "/") {
-      while (i < text.length && text[i] !== "\n") i++;
+      while (i < text.length && text[i] !== "\n") {
+        i++;
+      }
       continue;
     }
 
@@ -49,14 +56,18 @@ const stripJsonComments = (text: string): string => {
     if (ch === "/" && text[i + 1] === "*") {
       i += 2;
       while (i < text.length && !(text[i] === "*" && text[i + 1] === "/")) {
-        if (text[i] === "\n") result += "\n";
+        if (text[i] === "\n") {
+          result += "\n";
+        }
         i++;
       }
       i += 2;
       continue;
     }
 
-    if (ch === '"') inString = true;
+    if (ch === '"') {
+      inString = true;
+    }
 
     result += ch;
     i++;
@@ -82,14 +93,22 @@ const stripTrailingCommas = (text: string): string => {
     if (escapeNext) {
       escapeNext = false;
     } else if (inString) {
-      if (ch === "\\") escapeNext = true;
-      if (ch === '"') inString = false;
+      if (ch === "\\") {
+        escapeNext = true;
+      }
+      if (ch === '"') {
+        inString = false;
+      }
     } else if (ch === '"') {
       inString = true;
     } else if (ch === ",") {
       let j = i + 1;
-      while (j < text.length && /\s/.test(text[j])) j++;
-      if (text[j] === "}" || text[j] === "]") continue;
+      while (j < text.length && /\s/.test(text[j])) {
+        j++;
+      }
+      if (text[j] === "}" || text[j] === "]") {
+        continue;
+      }
     }
 
     result += ch;
@@ -113,6 +132,7 @@ export interface ConfigProblem {
 /** `파일 키: 사유` 한 줄. 파일 전체의 문제면 키를 생략한다 */
 export const formatProblem = (p: ConfigProblem): string => {
   const where = p.key === "" ? p.file : `${p.file} ${p.key}`;
+
   return `${where}: ${p.message}`;
 };
 
@@ -244,6 +264,7 @@ const agentToolList: Check = (v) => {
   if (unknownNames.length === 0) return null;
 
   const known = AGENT_TOOL_NAMES.join(", ");
+
   return `지원하지 않는 도구 ${unknownNames.join(", ")} (${known})`;
 };
 
@@ -383,11 +404,13 @@ const deepMerge = (
 
 /** 객체 형태 `path` 를 배열로 바꾼다. 키는 쓰지 않으므로 값만 이어 붙인다 */
 const pathAsArray = (value: Record<string, unknown>): Record<string, unknown> => {
-  const path = value.path;
-  if (!isPlainObject(path)) return value;
+  const groups = value.path;
+  if (!isPlainObject(groups)) return value;
 
-  const lists = Object.values(path) as string[][];
-  return { ...value, path: lists.flat() };
+  const lists = Object.values(groups) as string[][];
+  const path = lists.flat();
+
+  return { ...value, path };
 };
 
 // ---------------------------------------------------------------------------
@@ -422,7 +445,10 @@ const normalizeSkipEntry = (
   entry: string | SkipCheckEntry,
 ): string | SkipCheckEntry => {
   if (typeof entry === "string") return normalizeConfigPath(entry);
-  return { ...entry, path: normalizeConfigPath(entry.path) };
+
+  const path = normalizeConfigPath(entry.path);
+
+  return { ...entry, path };
 };
 
 /** 경로 값을 색인 경로와 같은 형태로 맞춘다. 소비처는 정규화된 값만 본다 */
@@ -461,14 +487,18 @@ export const readConfig = (root: string = process.cwd()): ConfigReport => {
 
   for (const file of [CONFIG_PATH, LOCAL_CONFIG_PATH]) {
     const abs = join(root, file);
-    if (!existsSync(abs)) continue;
+    if (!existsSync(abs)) {
+      continue;
+    }
 
     let raw;
 
     try {
       raw = parseJsonc(readFileSync(abs, "utf-8"), file);
     } catch (e) {
-      if (!(e instanceof ConfigError)) throw e;
+      if (!(e instanceof ConfigError)) {
+        throw e;
+      }
       problems.push(...e.problems);
       continue;
     }

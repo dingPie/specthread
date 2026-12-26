@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+
 import { DEFAULT_CONFIG } from '../config.schema.ts';
 import type { RuleGroup } from '../constants/rules.ts';
 import { allowedGroups, isSkipped, tailOrderOk, wantsRefSection } from '../utils/scope.ts';

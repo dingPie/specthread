@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+
 import { PENDING_PATH } from '../constants/paths.ts';
 import { parseMarkdown } from '../utils/parse.ts';
 import { invertByTarget, pendingSectionBlock } from '../gen/pending-section.ts';

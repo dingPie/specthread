@@ -3,6 +3,7 @@
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+
 import { PENDING_PATH } from "../../constants/paths.ts";
 import { AGENTS_SECTION } from "../../constants/scaffold.ts";
 import {

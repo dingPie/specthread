@@ -3,6 +3,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+
 import { leadingSteps, trailingSteps } from "./common.ts";
 import {
   bullets,
@@ -34,6 +35,7 @@ const staleText = (root: string): StaleText[] => {
   const all = VERSIONS.flatMap((v) => v.staleText);
   const remains = ({ file, before }: StaleText): boolean => {
     const abs = join(root, file);
+
     return existsSync(abs) && readFileSync(abs, "utf8").includes(before);
   };
 
@@ -61,6 +63,7 @@ export const versionSteps = (ctx: UpgradeContext): Step[] => {
 const renderStep = (step: Step, index: number): string[] => {
   const [first, ...rest] = step;
   const indented = rest.map((line) => `   ${line}`);
+
   return [`${index + 1}. ${first}`, ...indented, ""];
 };
 
@@ -71,5 +74,6 @@ export const renderUpgradePrompt = (ctx: UpgradeContext): string => {
     ...trailingSteps(ctx),
   ];
   const body = steps.flatMap(renderStep);
+
   return [...HEADER, "", ...body].join("\n").trimEnd();
 };

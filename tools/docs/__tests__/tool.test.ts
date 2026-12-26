@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+
 import { makeProject, type Project } from './project-fixture.ts';
 
 const withProject = (fn: (p: Project) => void) => {

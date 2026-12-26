@@ -7,6 +7,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, extname } from "node:path";
+
 import type { TidyEntry } from "./config.schema.ts";
 import {
   changedFiles,
@@ -67,6 +68,7 @@ const planCommand = ({ entry, files, all }: PlanParams): string | null => {
   if (targets.length === 0) return null;
 
   const args = targets.map(quote).join(" ");
+
   return `${entry.changed} ${args}`;
 };
 
@@ -88,6 +90,7 @@ const execute = (root: string, command: string): Execution => {
   }
 
   const output = `${result.stdout ?? ""}${result.stderr ?? ""}`;
+
   return { status: result.status ?? 1, output };
 };
 
@@ -106,7 +109,9 @@ const runStep = (root: string, command: string): StepResult => {
     return { command, ...first, retried: false };
   }
 
-  return { command, ...execute(root, command), retried: true };
+  const second = execute(root, command);
+
+  return { command, ...second, retried: true };
 };
 
 export const runTidy = (options: TidyOptions): TidyResult => {
@@ -125,6 +130,7 @@ export const runTidy = (options: TidyOptions): TidyResult => {
   }
 
   const ok = steps.every((step) => step.status === 0);
+
   return { steps, skipped, ok };
 };
 
@@ -156,6 +162,7 @@ export const unchangedSincePass = (
   if (key === null) return false;
 
   const saved = readFileSync(path, "utf8");
+
   return saved === key;
 };
 
@@ -173,6 +180,7 @@ export const recordPass = (root: string, entries: TidyEntry[]): void => {
 const stepLine = (step: StepResult): string => {
   const state = step.status === 0 ? "통과" : "실패";
   const note = step.retried ? " (파일을 고친 뒤 다시 실행)" : "";
+
   return `  ${state}  ${step.command}${note}`;
 };
 

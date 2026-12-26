@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+
 import { slugify, splitHeadingNum } from '../utils/anchor.ts';
 
 test('slugify - 번호 뒤 마침표를 지우고 공백을 하이픈으로', () => {

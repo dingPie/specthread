@@ -17,11 +17,15 @@ export const checkReferences = (index: DocIndex): Finding[] => {
   const findings: Finding[] = [];
 
   for (const file of index.files.values()) {
-    if (!isDoc(file)) continue;
+    if (!isDoc(file)) {
+      continue;
+    }
 
     // 본문 링크가 없으면 참조 절을 둘 이유가 없다
     const expected = referenceBlock(file, index.config);
-    if (expected.length === 0) continue;
+    if (expected.length === 0) {
+      continue;
+    }
 
     if (file.refSection === null) {
       findings.push({

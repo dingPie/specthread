@@ -9,6 +9,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
 import { loadConfig } from '../config-loader.ts';
 import { runCheck } from '../run-check.ts';
 import { buildIndex } from '../utils/scan.ts';
@@ -67,6 +68,7 @@ export const makeProject = (): Project => {
   cli(root, 'init');
 
   const findings = () => runCheck(buildIndex(root, loadConfig(root)));
+
   return {
     root,
     write: (path, content) => {
@@ -91,9 +93,24 @@ export const withProject = (run: (project: Project) => void) => {
   }
 };
 
+/** 꼬리 절을 더 둔 문서의 내용. tail 은 변경 이력 앞에 둘 꼬리 절 제목이다 */
+export interface DocParts {
+  body: string[];
+  tail: string[];
+}
+
+/** 본문만 넘기면 꼬리 절을 더 두지 않는다 */
+const toParts = (parts: string[] | DocParts): DocParts => {
+  if (Array.isArray(parts)) return { body: parts, tail: [] };
+
+  return parts;
+};
+
 /** 목차·변경 이력을 갖춘 문서. body 는 `## 1. 개요` 아래에 들어간다 */
-export const doc = (title: string, body: string[], tail: string[] = []): string =>
-  [
+export const doc = (title: string, parts: string[] | DocParts): string => {
+  const { body, tail } = toParts(parts);
+
+  return [
     `# ${title}`,
     '',
     '**목차**',
@@ -114,3 +131,4 @@ export const doc = (title: string, body: string[], tail: string[] = []): string 
     '| 2026-10-18 | 작성 |',
     '',
   ].join('\n');
+};

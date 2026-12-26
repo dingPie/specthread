@@ -5,6 +5,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+
 import type { TidyEntry } from "../config.schema.ts";
 import { CONFIG_PATH, LOCAL_CONFIG_PATH } from "../constants/paths.ts";
 import { RULE } from "../constants/rules.ts";

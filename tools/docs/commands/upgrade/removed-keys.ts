@@ -3,6 +3,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+
 import type { ConfigKey } from "../../config-loader.ts";
 import { CONFIG_PATH, LOCAL_CONFIG_PATH } from "../../constants/paths.ts";
 import { bullets, type Step, type UpgradeContext } from "./context.ts";
@@ -17,8 +18,10 @@ const commentedKeys = (text: string, keys: ReadonlySet<string>): string[] => {
   const inComment = (key: string): boolean => {
     const name = key.slice(key.lastIndexOf(".") + 1);
     const pattern = new RegExp(`^\\s*//.*"${name}"\\s*:`, "m");
+
     return pattern.test(text);
   };
+
   return [...keys].filter(inComment);
 };
 
@@ -54,12 +57,14 @@ export const findRemovedKeys = (
 
 const formatRemoved = (entry: RemovedEntry): string => {
   const note = entry.commented ? " (주석)" : "";
+
   return `${entry.file}: ${entry.key}${note}`;
 };
 
 /** 제거된 키를 지우는 단계. 버전마다 덧붙일 안내는 호출하는 쪽이 더한다 */
 export const removedKeyStep = (removed: RemovedEntry[]): Step => {
   const lines = removed.map(formatRemoved);
+
   return [
     "설정 파일에서 제거된 키를 지워줘. 주석으로만 남은 키는 그 설명 주석까지 지워줘.",
     ...bullets(lines),

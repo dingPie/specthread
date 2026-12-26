@@ -19,7 +19,9 @@ export const pendingItemLines = (pending: IndexedFile): Map<string, number> => {
     const line = i + 1;
     if (inChangeLog(pending, line)) return;
     const m = ITEM_HEADING.exec(raw);
-    if (m) out.set(m[1], line);
+    if (m) {
+      out.set(m[1], line);
+    }
   };
 
   eachContentLine(pending.lines, collect);
@@ -37,29 +39,38 @@ export const checkMarkers = (index: DocIndex): Finding[] => {
   const findings: Finding[] = [];
   const seen = new Set<string>();
 
-  const unknownType = (file: string, line: number, id: string): Finding => ({
-    file,
-    line,
+  const unknownType = (
+    at: Pick<Finding, "file" | "line">,
+    id: string,
+  ): Finding => ({
+    ...at,
     rule: RULE.MARKER.UNKNOWN_TYPE,
     message: `종류 ${kindOf(id)} 가 config.markers.types 에 없다 - ${id}`,
   });
 
   for (const file of index.files.values()) {
-    if (file.path === PENDING_PATH) continue;
+    if (file.path === PENDING_PATH) {
+      continue;
+    }
     // 작업 문서는 흡수 후 삭제된다. 그 안의 마커를 세면 plan 문서가 남아 있는 동안만 지적이 달라진다
     if (isWorkDoc(file.path)) {
       continue;
     }
 
     for (const marker of file.markers) {
-      if (marker.slug === "") continue;
+      if (marker.slug === "") {
+        continue;
+      }
 
       const id = `${marker.kind}::${marker.slug}`;
       seen.add(id);
 
-      if (!types.has(marker.kind))
-        findings.push(unknownType(file.path, marker.line, id));
-      if (items.has(id)) continue;
+      if (!types.has(marker.kind)) {
+        findings.push(unknownType({ file: file.path, line: marker.line }, id));
+      }
+      if (items.has(id)) {
+        continue;
+      }
 
       findings.push({
         file: file.path,
@@ -71,9 +82,12 @@ export const checkMarkers = (index: DocIndex): Finding[] => {
   }
 
   for (const [id, line] of items) {
-    if (!types.has(kindOf(id)))
-      findings.push(unknownType(pending.path, line, id));
-    if (seen.has(id)) continue;
+    if (!types.has(kindOf(id))) {
+      findings.push(unknownType({ file: pending.path, line }, id));
+    }
+    if (seen.has(id)) {
+      continue;
+    }
 
     findings.push({
       file: pending.path,

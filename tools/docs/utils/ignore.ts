@@ -24,11 +24,16 @@ export const parseIgnoredLines = (lines: string[], kind: FileKind = "source"): S
     if (m === null) return;
     if (kind === "doc" && codeSpanMask(line)[m.index]) return;
     ignored.add(i + 1);
-    if (i + 1 < lines.length) ignored.add(i + 2);
+    if (i + 1 < lines.length) {
+      ignored.add(i + 2);
+    }
   };
 
-  if (kind === "doc") eachContentLine(lines, scan);
-  else lines.forEach((l, i) => scan(l, i));
+  if (kind === "doc") {
+    eachContentLine(lines, scan);
+  } else {
+    lines.forEach((l, i) => scan(l, i));
+  }
 
   return ignored;
 };

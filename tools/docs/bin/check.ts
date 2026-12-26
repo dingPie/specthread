@@ -3,6 +3,7 @@
  */
 import { existsSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+
 import type { PathConfig } from '../config.schema.ts';
 import { reflectBasis, shortCommit } from '../checks/plan.ts';
 import { EXIT } from '../constants/exit.ts';
@@ -32,8 +33,10 @@ const pathCounts = ({ root, path, files }: PathCountInput): string => {
   const parts = entries.map((entry) => {
     if (!existsSync(join(root, entry))) return `${entry} 없음`;
     const base = normalizeConfigPath(entry);
+
     return `${entry} 파일 ${files.filter((f) => underPath(f, base)).length}`;
   });
+
   return `검사 경로 ${parts.join(' / ')}`;
 };
 
@@ -113,6 +116,7 @@ const reflectLabel = (file: IndexedFile): string => {
     basis.push(`git ${shortCommit(base)} 이후`);
   }
   const shown = basis.length === 0 ? '확인 기준 없음' : basis.join(', ');
+
   return `반영 확인 ${targets.length}개: ${shown}`;
 };
 

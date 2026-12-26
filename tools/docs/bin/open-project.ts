@@ -15,9 +15,13 @@ export const openProject = (): { root: string; config: SpecthreadConfig } => {
   }
 
   try {
-    return { root, config: loadConfig(root) };
+    const config = loadConfig(root);
+
+    return { root, config };
   } catch (e) {
-    if (!(e instanceof ConfigError)) throw e;
+    if (!(e instanceof ConfigError)) {
+      throw e;
+    }
     console.error("[specthread] 설정을 읽지 못했다");
     for (const p of e.problems) {
       console.error(`  ${formatProblem(p)}`);

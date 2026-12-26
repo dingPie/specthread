@@ -1,4 +1,3 @@
-import { RULE } from '../constants/rules.ts';
 /**
  * 절 참조 유효성 - `§6-1` 이 실제로 존재하는 절을 가리키는가, 그리고
  * 다른 문서의 절이면 앵커 링크로 걸려 있는가.
@@ -6,6 +5,8 @@ import { RULE } from '../constants/rules.ts';
  * 번호 없는 헤딩은 § 대상이 될 수 없으므로 대조 집합에 들어가지 않는다.
  */
 import { basename, dirname, relative } from "node:path";
+
+import { RULE } from '../constants/rules.ts';
 import {
   inChangeLog,
   inPendingSection,
@@ -46,7 +47,9 @@ const sectionNumbers = (index: DocIndex): Map<string, Set<string>> => {
   const byFile = new Map<string, Set<string>>();
   for (const file of index.files.values()) {
     // 절 번호는 문서만 갖는다. 코드·데이터에는 헤딩이 없다
-    if (file.kind !== "doc") continue;
+    if (file.kind !== "doc") {
+      continue;
+    }
     const nums = new Set<string>();
     for (const heading of file.headings) {
       if (heading.num !== null) {
@@ -58,6 +61,12 @@ const sectionNumbers = (index: DocIndex): Map<string, Set<string>> => {
   return byFile;
 };
 
+interface AnchorTarget {
+  fromFile: string;
+  targetFile: string;
+  num: string;
+}
+
 /**
  * 고쳐 쓸 앵커 링크 자체를 만들어 지적 메시지에 실어준다.
  *
@@ -67,9 +76,7 @@ const sectionNumbers = (index: DocIndex): Map<string, Set<string>> => {
  */
 const anchorLink = (
   index: DocIndex,
-  fromFile: string,
-  targetFile: string,
-  num: string,
+  { fromFile, targetFile, num }: AnchorTarget,
 ): string => {
   const anchor = index.files
     .get(targetFile)
@@ -95,16 +102,24 @@ const unresolvedFinding = (file: string, ref: SectionRef): Finding => {
   };
 };
 
+interface SectionContext {
+  index: DocIndex;
+  numsByFile: Map<string, Set<string>>;
+}
+
+interface RefAt {
+  file: { path: string; kind: string };
+  ref: SectionRef;
+}
+
 /**
  * 참조 하나를 판정한다. 지적할 것이 없으면 null.
  *
  * 가드를 앞에 모으고 판정을 뒤에 두어 흐름이 한 방향으로 흐르게 한다.
  */
 const inspect = (
-  index: DocIndex,
-  numsByFile: Map<string, Set<string>>,
-  file: { path: string; kind: string },
-  ref: SectionRef,
+  { index, numsByFile }: SectionContext,
+  { file, ref }: RefAt,
 ): Finding | null => {
   if (ref.reason !== "resolved") {
     return unresolvedFinding(file.path, ref);
@@ -117,6 +132,7 @@ const inspect = (
 
   if (!nums?.has(ref.num)) {
     const where = ref.rawTarget ?? "이 문서";
+
     return {
       file: file.path,
       line: ref.line,
@@ -131,7 +147,11 @@ const inspect = (
       file: file.path,
       line: ref.line,
       rule: RULE.SECTION_REF.NOT_LINKED,
-      message: `앵커 링크로 - ${anchorLink(index, file.path, ref.targetFile, ref.num)}`,
+      message: `앵커 링크로 - ${anchorLink(index, {
+        fromFile: file.path,
+        targetFile: ref.targetFile,
+        num: ref.num,
+      })}`,
     };
   }
 
@@ -141,18 +161,24 @@ const inspect = (
 /** 모든 파일의 절 참조를 훑는다 */
 export const checkSectionRefs = (index: DocIndex): Finding[] => {
   const findings: Finding[] = [];
-  const numsByFile = sectionNumbers(index);
+  const ctx: SectionContext = { index, numsByFile: sectionNumbers(index) };
 
   for (const file of index.files.values()) {
     // 코드·데이터도 문서의 절을 가리키므로 `md` 로 좁히지 않는다
     for (const ref of file.sectionRefs) {
-      if (inChangeLog(file, ref.line)) continue;
+      if (inChangeLog(file, ref.line)) {
+        continue;
+      }
 
-      if (isHeadingLine(file, ref.line) || inToc(file, ref.line)) continue;
+      if (isHeadingLine(file, ref.line) || inToc(file, ref.line)) {
+        continue;
+      }
 
-      if (inRefSection(file, ref.line) || inPendingSection(file, ref.line)) continue;
+      if (inRefSection(file, ref.line) || inPendingSection(file, ref.line)) {
+        continue;
+      }
 
-      const finding = inspect(index, numsByFile, file, ref);
+      const finding = inspect(ctx, { file, ref });
       if (finding !== null) {
         findings.push(finding);
       }

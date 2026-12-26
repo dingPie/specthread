@@ -21,6 +21,7 @@ const agentToolsSteps = (ctx: UpgradeContext): Step[] => {
     `\`${CONFIG_PATH}\` 에 \`agentTools\` 가 없어. init 이 갱신할 AI 도구를 설정에 남기도록 \`"agentTools": ${value}\` 를 추가해줘.`,
     `다른 도구도 쓰면 함께 적어줘 (${AGENT_TOOL_NAMES.join(", ")}).`,
   ];
+
   return [step];
 };
 

@@ -25,7 +25,9 @@ export const checkTimestamps = (index: DocIndex): Finding[] => {
   const findings: Finding[] = [];
 
   for (const file of index.files.values()) {
-    if (!isDoc(file)) continue;
+    if (!isDoc(file)) {
+      continue;
+    }
 
     let fence = false;
     file.lines.forEach((text, i) => {
@@ -43,12 +45,18 @@ export const checkTimestamps = (index: DocIndex): Finding[] => {
       const stamps = timepointSpans(text);
       for (const m of text.matchAll(DATE)) {
         // 백틱 안 날짜는 표기법 인용이다. §2-1 표가 금지 예시를 그렇게 담고 있다
-        if (mask[m.index]) continue;
+        if (mask[m.index]) {
+          continue;
+        }
         // 링크 대상 안 날짜는 앵커 문자열의 일부다. 대상 문서 제목이 날짜를 담고 있어
         // 생긴 것이므로 그 문서를 검사할 때 잡힌다
-        if (urls.some((u) => m.index >= u.start && m.index < u.end)) continue;
+        if (urls.some((u) => m.index >= u.start && m.index < u.end)) {
+          continue;
+        }
         // 관리 문서 항목의 시점 표기는 항목 속성이다
-        if (stamps.some((s) => m.index >= s.start && m.index < s.end)) continue;
+        if (stamps.some((s) => m.index >= s.start && m.index < s.end)) {
+          continue;
+        }
         findings.push({
           file: file.path,
           line,

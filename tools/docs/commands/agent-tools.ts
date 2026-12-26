@@ -6,6 +6,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+
 import {
   AGENT_TOOL_NAMES,
   AGENT_TOOLS,
@@ -27,6 +28,7 @@ export interface ResolvedTools {
 /** 설정에 적는 모양. 예: `["claude", "codex"]` */
 export const formatToolList = (tools: readonly string[]): string => {
   const quoted = tools.map((tool) => `"${tool}"`);
+
   return `[${quoted.join(", ")}]`;
 };
 
@@ -62,6 +64,7 @@ const hasInstructionImport = (cwd: string, tool: AgentToolName): boolean => {
   if (!existsSync(path)) return false;
 
   const content = readFileSync(path, "utf8");
+
   return content.includes(file.importLine);
 };
 

@@ -5,6 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+
 import { doc, makeProject, type Project } from './project-fixture.ts';
 
 const withProject = (fn: (p: Project) => void) => () => {
@@ -74,7 +75,7 @@ test(
   'work 는 디렉터리 경계로 판정한다 - 낡은 보류 사항 절이 있는 docs/workshop.md 는 지적되고 gen 이 고친다',
   withProject((p) => {
     p.write('specthread/config.local.jsonc', '{ "work": "docs/work" }');
-    p.write('docs/workshop.md', doc('W', ['내용.'], ['보류 사항']));
+    p.write('docs/workshop.md', doc('W', { body: ['내용.'], tail: ['보류 사항'] }));
     assert.deepEqual(p.check(), ['docs/workshop.md:14 pending/section-stale']);
     p.gen();
     assert.deepEqual(p.check(), []);
@@ -131,7 +132,7 @@ test(
 test(
   '생성된 보류 사항 절의 줄은 대상 문서 기준으로 검사하지 않는다',
   withProject((p) => {
-    p.write('docs/a.md', doc('A', ['`PENDING::system::foo`'], ['보류 사항']));
+    p.write('docs/a.md', doc('A', { body: ['`PENDING::system::foo`'], tail: ['보류 사항'] }));
     p.write(
       'specthread/pending.md',
       p

@@ -13,15 +13,20 @@
  * 함수를 불러 지금 내용과 비교한다.
  */
 import { basename, dirname, join, normalize, relative } from 'node:path';
+
 import { PENDING_PATH } from '../constants/paths.ts';
 import { ITEM_HEADING } from '../constants/patterns.ts';
 import { eachContentLine } from '../utils/parse.ts';
 import { inChangeLog, isWorkDoc } from '../utils/scope.ts';
-import type { DocIndex, IndexedFile } from '../types.ts';
+import type { DocIndex, GenTarget, IndexedFile } from '../types.ts';
 
 const REF_LINK = /\]\(([^)\s]+)\)/g;
 
-type Item = { slug: string; title: string; anchor: string };
+interface Item {
+  slug: string;
+  title: string;
+  anchor: string;
+}
 
 /** 관리 문서를 훑어 항목마다 (제목·앵커) 와 `참조:` 가 가리키는 대상 파일 집합을 뽑는다 */
 const parseItems = (pending: IndexedFile): { item: Item; targets: Set<string> }[] => {
@@ -99,8 +104,7 @@ export const pendingSectionBlock = (file: IndexedFile, byTarget: Map<string, Ite
 
 /** 보류 사항 절을 채운 문서 줄 목록. 바꿀 것이 없으면 null */
 export const applyPendingSection = (
-  file: IndexedFile,
-  lines: string[],
+  { file, lines }: GenTarget,
   index: DocIndex,
 ): string[] | null => {
   if (file.path === PENDING_PATH) return null;

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
+
 import { cli, makeProject, runCli, type Project } from './project-fixture.ts';
 
 const withProject = (fn: (p: Project) => void) => {
@@ -162,12 +163,14 @@ interface HookCall {
 /** 훅 입력을 stdin 으로 넘겨 `tidy --hook` 을 실행한다 */
 const hook = ({ project, tool, payload }: HookCall) => {
   const input = JSON.stringify(payload);
+
   return runCli({ cwd: project.root, input, args: ['tidy', '--hook', tool] });
 };
 
 /** 훅 응답의 stdout JSON */
 const hookJson = (call: HookCall) => {
   const reply = hook(call);
+
   return JSON.parse(reply.stdout);
 };
 
@@ -256,6 +259,7 @@ test('훅 모드는 마지막 통과 뒤 바뀐 것이 없으면 명령을 실�
 
     const runs = () => {
       const lines = project.read('log.txt').split('\n');
+
       return lines.filter((line) => line === 'run').length;
     };
     const edit = { project, tool: 'claude', payload: { hook_event_name: 'PostToolUse' } };

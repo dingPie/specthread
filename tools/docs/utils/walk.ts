@@ -3,6 +3,7 @@
  */
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+
 import { SKIP_DIRS } from "../constants/ecosystem.ts";
 
 const isSkipped = (name: string, extraSkip: readonly string[]): boolean =>

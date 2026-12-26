@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+
 import { normalizeConfigPath, underPath } from '../utils/path-match.ts';
 
 test('설정 경로의 ./, 끝 /, 중복 /, 역슬래시를 정리한다', () => {

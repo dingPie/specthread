@@ -6,6 +6,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
+
 import { BUILD_OUTPUT_DIRS } from "../constants/ecosystem.ts";
 import { isFile } from "./fs.ts";
 import { git } from "./git.ts";
@@ -23,6 +24,7 @@ export const repoFiles = (root: string): string[] => {
   if (out !== null) return splitNul(out);
 
   const files = walkFiles(root, BUILD_OUTPUT_DIRS);
+
   return files.map((abs) => toRootPath(root, abs));
 };
 

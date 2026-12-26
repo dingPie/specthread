@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+
 import { ConfigError, loadConfig, readConfig } from '../config-loader.ts';
 import { DEFAULT_CONFIG } from '../config.schema.ts';
 
@@ -11,7 +12,9 @@ const load = (text: string, local?: string) => {
   try {
     mkdirSync(join(dir, 'specthread'));
     writeFileSync(join(dir, 'specthread', 'config.jsonc'), text, 'utf8');
-    if (local !== undefined) writeFileSync(join(dir, 'specthread', 'config.local.jsonc'), local, 'utf8');
+    if (local !== undefined) {
+      writeFileSync(join(dir, 'specthread', 'config.local.jsonc'), local, 'utf8');
+    }
     return loadConfig(dir);
   } finally {
     rmSync(dir, { recursive: true, force: true });

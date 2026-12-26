@@ -3,6 +3,7 @@ import { existsSync, lstatSync, mkdtempSync, readFileSync, readlinkSync, rmSync,
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+
 import { CONFIG_PATH, PENDING_PATH, RULES_PATH } from '../constants/paths.ts';
 import { cli, makeProject, withTempDir, type Project } from './project-fixture.ts';
 

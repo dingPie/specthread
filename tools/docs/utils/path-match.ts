@@ -17,8 +17,12 @@ export const toRootPath = (root: string, abs: string): string =>
  */
 export const normalizeConfigPath = (raw: string): string => {
   let p = raw.replace(/\\/g, "/").replace(/\/{2,}/g, "/");
-  while (p.startsWith("./")) p = p.slice(2);
-  if (p === ".") p = "";
+  while (p.startsWith("./")) {
+    p = p.slice(2);
+  }
+  if (p === ".") {
+    p = "";
+  }
 
   p = p.replace(/^\/+/, "").replace(/\/+$/, "");
   return p;

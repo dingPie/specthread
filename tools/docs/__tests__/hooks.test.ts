@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
+
 import { hasTidyHook, installTidyHook } from '../commands/hooks.ts';
 import { withTempDir as withDir } from './project-fixture.ts';
 
@@ -23,6 +24,7 @@ const writeJson = ({ dir, path, value }: JsonFile) => {
 
 const readJson = (dir: string, path: string) => {
   const text = readFileSync(join(dir, path), 'utf8');
+
   return JSON.parse(text);
 };
 

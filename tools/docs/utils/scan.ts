@@ -5,6 +5,7 @@
  */
 import { readFileSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
+
 import { CONVENTION_FILES } from "../constants/paths.ts";
 import { parseIgnoredLines } from "./ignore.ts";
 import { toRootPath } from "./path-match.ts";
@@ -41,6 +42,12 @@ const kindFromPath = (file: string, extMap: Map<string, FileKind>): FileKind | n
   return extMap.get(file.slice(dot).toLowerCase()) ?? null;
 };
 
+interface ScanPlan {
+  pathConfig: PathConfig;
+  /** 확장자 → 파일 종류. 없는 확장자는 건너뛴다 */
+  extMap: Map<string, FileKind>;
+}
+
 /**
  * config.path 에서 대상 파일을 모은다. 규약 파일은 `path` 에 없어도 더한다.
  *
@@ -49,8 +56,7 @@ const kindFromPath = (file: string, extMap: Map<string, FileKind>): FileKind | n
  */
 const collectTargets = (
   root: string,
-  pathConfig: PathConfig,
-  extMap: Map<string, FileKind>,
+  { pathConfig, extMap }: ScanPlan,
 ): { path: string; kind: FileKind }[] => {
   const out: { path: string; kind: FileKind }[] = [];
   const seen = new Set<string>();
@@ -67,7 +73,9 @@ const collectTargets = (
   const entries = [...pathConfig, ...CONVENTION_FILES];
   for (const entry of entries) {
     const abs = join(root, entry);
-    if (!existsSync(abs)) continue;
+    if (!existsSync(abs)) {
+      continue;
+    }
     if (statSync(abs).isDirectory()) {
       for (const file of walkFiles(abs)) {
         add(file);
@@ -88,7 +96,7 @@ const collectTargets = (
  */
 export const buildIndex = (root: string, config: SpecthreadConfig): DocIndex => {
   const extMap = buildExtMap(config.fileKinds);
-  const targets = collectTargets(root, config.path, extMap);
+  const targets = collectTargets(root, { pathConfig: config.path, extMap });
   const docPaths = targets.filter((t) => t.kind === "doc").map((t) => t.path);
   const ctx = makeRefContext({
     docPaths,
@@ -99,7 +107,7 @@ export const buildIndex = (root: string, config: SpecthreadConfig): DocIndex => 
   const files = new Map<string, IndexedFile>();
   for (const { path, kind } of targets) {
     const lines = readFileSync(join(root, path), "utf8").split("\n");
-    const sectionRefs = parseSectionRefs(path, kind, lines, ctx);
+    const sectionRefs = parseSectionRefs({ path, kind, lines }, ctx);
     const ignored = parseIgnoredLines(lines, kind);
     if (kind === "doc") {
       files.set(path, { ...parseMarkdown(path, lines), sectionRefs, ignored });
@@ -111,7 +119,7 @@ export const buildIndex = (root: string, config: SpecthreadConfig): DocIndex => 
         headings: [],
         links: [],
         sectionRefs,
-        markers: parseMarkers(lines, kind, path),
+        markers: parseMarkers(lines, { kind, path }),
         pendingItems: [],
         tocBlock: null,
         refSection: null,

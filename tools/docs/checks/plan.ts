@@ -5,6 +5,7 @@
  * 작업 중에는 셋 다 있는 것이 정상이라 `check --close` 로 지정한 문서만 본다.
  */
 import { posix } from "node:path";
+
 import {
   CLOSED_STEP_STATUSES,
   PLAN_CONFIRM,
@@ -45,6 +46,7 @@ const unansweredRows = (file: IndexedFile): Finding[] => {
 
   return table.rows.map((row) => {
     const item = cellOf({ table, row, column: PLAN_CONFIRM.ITEM });
+
     return {
       file: file.path,
       line: row.line,
@@ -151,6 +153,7 @@ export const reflectBasis = (
   // plan 문서를 커밋하지 않았으면 시작일 전 마지막 커밋과 비교한다
   const beforeStart =
     start === null ? null : lastCommitBefore(index.root, start);
+
   return { targets, start, base: beforeStart };
 };
 

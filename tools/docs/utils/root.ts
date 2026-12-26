@@ -5,6 +5,7 @@
  */
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+
 import { CONFIG_PATH } from "../constants/paths.ts";
 
 /** start 에서 위로 올라가며 설정 파일이 있는 디렉터리를 찾는다. 없으면 null */

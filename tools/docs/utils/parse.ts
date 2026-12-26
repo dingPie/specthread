@@ -44,7 +44,9 @@ export const eachContentLine = (
       fence = !fence;
       return;
     }
-    if (!fence) fn(line, i);
+    if (!fence) {
+      fn(line, i);
+    }
   });
 };
 
@@ -59,9 +61,12 @@ export const codeSpanMask = (line: string): boolean[] => {
   const mask = new Array<boolean>(line.length).fill(false);
   let open = -1;
   for (let i = 0; i < line.length; i++) {
-    if (line[i] !== "`") continue;
-    if (open < 0) open = i;
-    else {
+    if (line[i] !== "`") {
+      continue;
+    }
+    if (open < 0) {
+      open = i;
+    } else {
       for (let j = open; j <= i; j++) {
         mask[j] = true;
       }
@@ -81,7 +86,9 @@ export const codeSpanMask = (line: string): boolean[] => {
 export const anchorLinkLabelSpans = (line: string): AnchorLabelSpan[] => {
   const spans: AnchorLabelSpan[] = [];
   for (const m of line.matchAll(/\[([^\]]*)\]\(([^)\s]+)\)/g)) {
-    if (!m[2].includes("#")) continue;
+    if (!m[2].includes("#")) {
+      continue;
+    }
     const labelStart = m.index + 1;
     spans.push({
       start: labelStart,
@@ -107,6 +114,12 @@ const LINK = /\[([^\]]*)\]\(([^)\s]+)\)/g;
 /** 변경 이력 표의 첫 칸 날짜 */
 const CHANGELOG_DATE = /^\|\s*(\d{4}-\d{2}-\d{2})/;
 
+/** 마커를 찾을 파일의 종류와 경로. 경로의 확장자로 주석을 쓸 수 없는 파일을 가린다 */
+export interface MarkerSource {
+  kind: FileKind;
+  path?: string;
+}
+
 /**
  * 마커를 모은다.
  *
@@ -115,8 +128,7 @@ const CHANGELOG_DATE = /^\|\s*(\d{4}-\d{2}-\d{2})/;
  */
 export const parseMarkers = (
   lines: string[],
-  kind: FileKind,
-  path?: string,
+  { kind, path }: MarkerSource,
 ): Marker[] => {
   const ext = path ? path.slice(path.lastIndexOf(".")).toLowerCase() : "";
   const isUncommentable = UNCOMMENTABLE_EXTENSIONS.includes(ext);
@@ -131,8 +143,11 @@ export const parseMarkers = (
       }
     }
   };
-  if (kind === "doc") eachContentLine(lines, scan);
-  else lines.forEach((l, i) => scan(l, i));
+  if (kind === "doc") {
+    eachContentLine(lines, scan);
+  } else {
+    lines.forEach((l, i) => scan(l, i));
+  }
   return out;
 };
 
@@ -147,20 +162,31 @@ const findTocBlock = (lines: string[]): Range | null => {
   if (head < 0) return null;
   for (let i = head + 1; i < Math.min(head + 6, lines.length); i++) {
     if (/^#{2,}\s/.test(lines[i])) return null;
-    if (!/^\*\*목차\*\*/.test(lines[i])) continue;
+    if (!/^\*\*목차\*\*/.test(lines[i])) {
+      continue;
+    }
     // 한 줄에 몰아 쓴 인라인 나열은 그 줄이 블록 전체다. 규칙 12 위반이라
     // 생성기가 목록 형태로 갈아끼운다
     if (lines[i].trim() !== "**목차**") return { start: i + 1, end: i + 1 };
     let end = i;
     for (let j = i + 1; j < lines.length; j++) {
-      if (/^\s*-\s+\[/.test(lines[j])) end = j;
-      else if (lines[j].trim() === "") continue;
-      else break;
+      if (/^\s*-\s+\[/.test(lines[j])) {
+        end = j;
+      } else if (lines[j].trim() === "") {
+        continue;
+      } else {
+        break;
+      }
     }
     return { start: i + 1, end: end + 1 };
   }
   return null;
 };
+
+interface Outline {
+  headings: Heading[];
+  lineCount: number;
+}
 
 /**
  * 꼬리 절 하나의 범위. 그 헤딩 다음 줄부터 다음 `##` 앞까지.
@@ -169,9 +195,8 @@ const findTocBlock = (lines: string[]): Range | null => {
  * 상태로 들고 가면, 같은 이름의 절이 두 번 나올 때 시작만 덮어써져 범위가 뒤집힌다.
  */
 const tailRange = (
-  headings: Heading[],
+  { headings, lineCount }: Outline,
   title: string,
-  lineCount: number,
 ): Range | null => {
   const at = headings.findIndex(
     (h) => h.level === 2 && h.tail && h.title === title,
@@ -181,6 +206,7 @@ const tailRange = (
   }
   const heading = headings[at];
   const next = headings.slice(at + 1).find((h) => h.level === 2);
+
   return {
     start: heading.line + 1,
     end: next === undefined ? lineCount : next.line - 1,
@@ -246,8 +272,12 @@ export const parseMarkdown = (
 
     const h = headingAt.get(i + 1);
     if (h !== undefined) {
-      if (h.tail) inTail = true;
-      if (h.num !== null) currentSection = h.num;
+      if (h.tail) {
+        inTail = true;
+      }
+      if (h.num !== null) {
+        currentSection = h.num;
+      }
       return;
     }
 
@@ -270,7 +300,8 @@ export const parseMarkdown = (
     }
   });
 
-  const changeLogRange = tailRange(headings, TAIL.CHANGELOG, lines.length);
+  const outline: Outline = { headings, lineCount: lines.length };
+  const changeLogRange = tailRange(outline, TAIL.CHANGELOG);
   // 본문에도 날짜 표가 있을 수 있어서 변경 이력 절 안의 것만 센다
   const inLog = (line: number) =>
     changeLogRange !== null &&
@@ -282,18 +313,25 @@ export const parseMarkdown = (
   const inToc = (line: number) =>
     tocBlock !== null && line >= tocBlock.start && line <= tocBlock.end;
 
+  const markers = parseMarkers(lines, { kind: "doc", path }).filter(
+    (m) => !inLog(m.line) && !inToc(m.line),
+  );
+  const refSection = tailRange(outline, TAIL.REFS);
+  const pendingSection = tailRange(outline, TAIL.PENDING);
+  const changeLogDates = dated.filter((d) => inLog(d.line)).map((d) => d.date);
+
   return {
     path,
     kind: "doc",
     lines,
     headings,
     links,
-    markers: parseMarkers(lines, "doc", path).filter((m) => !inLog(m.line) && !inToc(m.line)),
+    markers,
     pendingItems,
     tocBlock,
-    refSection: tailRange(headings, TAIL.REFS, lines.length),
-    pendingSection: tailRange(headings, TAIL.PENDING, lines.length),
+    refSection,
+    pendingSection,
     changeLogRange,
-    changeLogDates: dated.filter((d) => inLog(d.line)).map((d) => d.date),
+    changeLogDates,
   };
 };

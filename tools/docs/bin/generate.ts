@@ -5,6 +5,7 @@
  */
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+
 import { FIX } from "../constants/fixes.ts";
 import { RULE, type RuleGroup } from "../constants/rules.ts";
 import { buildIndex } from "../utils/scan.ts";
@@ -13,15 +14,11 @@ import { applyToc } from "../gen/toc.ts";
 import { applyReferences } from "../gen/references.ts";
 import { applySummary } from "../gen/summary.ts";
 import { applyPendingSection } from "../gen/pending-section.ts";
-import type { DocIndex, IndexedFile } from "../types.ts";
+import type { DocIndex, GenTarget } from "../types.ts";
 import { openProject } from "./open-project.ts";
 
 /** 생성기 하나. 색인을 받는 것은 문서 밖 값을 세는 생성기가 있기 때문이다 */
-type Generator = (
-  file: IndexedFile,
-  lines: string[],
-  index: DocIndex,
-) => string[] | null;
+type Generator = (doc: GenTarget, index: DocIndex) => string[] | null;
 
 /**
  * 생성기와 그 결과를 검사하는 규칙군. skipCheck 가 그 군을 빼면 생성도 하지 않는다 -
@@ -54,10 +51,14 @@ const index = buildIndex(root, config);
 const changed: string[] = [];
 const skipped: string[] = [];
 for (const file of index.files.values()) {
-  if (!isDoc(file)) continue;
+  if (!isDoc(file)) {
+    continue;
+  }
 
-  const steps = STEPS.filter((s) => groupAllowed(file.path, s.group, config));
-  if (steps.length === 0) continue;
+  const steps = STEPS.filter((s) => groupAllowed({ path: file.path, group: s.group }, config));
+  if (steps.length === 0) {
+    continue;
+  }
 
   // 아래쪽부터 고치는 순서가 꼬리 절 순서를 전제한다. 어긋나면 엉뚱한 범위를 덮어쓴다
   if (!tailOrderOk(file.headings)) {
@@ -67,11 +68,13 @@ for (const file of index.files.values()) {
 
   let next = file.lines;
   for (const { apply } of steps) {
-    next = apply(file, next, index) ?? next;
+    next = apply({ file, lines: next }, index) ?? next;
   }
 
   // 바꿀 것이 없는 문서는 목록에 올리지 않는다
-  if (next === file.lines) continue;
+  if (next === file.lines) {
+    continue;
+  }
 
   changed.push(file.path);
 

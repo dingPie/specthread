@@ -6,6 +6,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
+
 import type { TidyEntry } from "./config.schema.ts";
 import {
   CODE_EXTENSIONS,
@@ -43,6 +44,7 @@ export const codeExtensions = (root: string): string[] => {
 
 const packageManager = (root: string): string => {
   const lock = LOCKFILES.find(({ file }) => existsSync(join(root, file)));
+
   return lock?.manager ?? "npm";
 };
 
@@ -71,6 +73,7 @@ const scriptCandidate = (root: string): TidyCandidate | null => {
 
   const manager = packageManager(root);
   const entries = tasks.map((task) => ({ all: `${manager} run ${task}` }));
+
   return { source: "package.json scripts", entries };
 };
 
@@ -97,6 +100,7 @@ const taskFileCandidate = (root: string, taskFile: TaskFile): TidyCandidate | nu
   if (tasks.length === 0) return null;
 
   const entries = tasks.map((task) => ({ all: `${taskFile.runner} ${task}` }));
+
   return { source: taskFile.file, entries };
 };
 
@@ -134,5 +138,6 @@ export const tidyCandidates = (root: string): TidyCandidate[] => {
 /** 한 줄 설명. 예: `package.json scripts (pnpm run format, pnpm run lint)` */
 export const describeCandidate = (candidate: TidyCandidate): string => {
   const commands = candidate.entries.map((entry) => entry.all).join(", ");
+
   return `${candidate.source} (${commands})`;
 };

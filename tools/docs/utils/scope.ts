@@ -74,6 +74,7 @@ export const titleHeadings = (file: IndexedFile): Heading[] =>
 /** 문서 제목의 헤딩. 하나가 아니면 null */
 export const singleTitle = (file: IndexedFile): Heading | null => {
   const titles = titleHeadings(file);
+
   return titles.length === 1 ? titles[0] : null;
 };
 
@@ -86,6 +87,7 @@ export const tailOrderOk = (headings: Heading[]): boolean => {
   const order = headings
     .filter((h) => h.level === 2 && h.tail)
     .map((h) => TAIL_NAMES.indexOf(h.title as (typeof TAIL_NAMES)[number]));
+
   return order.every((n, i) => i === 0 || n > order[i - 1]);
 };
 
@@ -102,16 +104,24 @@ export const allowedGroups = (path: string, config: SpecthreadConfig): Set<RuleG
   let allowed: Set<RuleGroup> | null = null;
   for (const entry of [...DEFAULT_EXCLUDES, ...config.skipCheck]) {
     const base = typeof entry === "string" ? entry : entry.path;
-    if (!underPath(path, base)) continue;
+    if (!underPath(path, base)) {
+      continue;
+    }
     const only = typeof entry === "string" ? [] : entry.only;
     allowed = allowed === null ? new Set(only) : new Set(only.filter((g) => allowed?.has(g)));
   }
   return allowed;
 };
 
+export interface GroupAt {
+  path: string;
+  group: RuleGroup;
+}
+
 /** 이 파일에서 이 군을 검사·생성하는지 */
-export const groupAllowed = (path: string, group: RuleGroup, config: SpecthreadConfig): boolean => {
+export const groupAllowed = ({ path, group }: GroupAt, config: SpecthreadConfig): boolean => {
   const allowed = allowedGroups(path, config);
+
   return allowed === null || allowed.has(group);
 };
 
@@ -122,4 +132,4 @@ export const groupAllowed = (path: string, group: RuleGroup, config: SpecthreadC
  * 참조와 마커 집계가 함께 사라진다.
  */
 export const isSkipped = (finding: Finding, config: SpecthreadConfig): boolean =>
-  !groupAllowed(finding.file, groupOf(finding.rule), config);
+  !groupAllowed({ path: finding.file, group: groupOf(finding.rule) }, config);

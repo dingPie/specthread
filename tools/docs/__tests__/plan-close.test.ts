@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
+
 import { loadConfig } from '../config-loader.ts';
 import { PLAN_REFLECT } from '../constants/docs.ts';
 import { runCheck } from '../run-check.ts';
@@ -58,6 +59,7 @@ const planDoc = ({ confirm, steps }: PlanInput): string => {
     '|-----|-----|',
     '',
   ];
+
   return lines.join('\n');
 };
 
@@ -68,6 +70,7 @@ const closeFindings = (project: Project, path = PLAN_PATH): string[] => {
   const file = index.files.get(path);
   const findings = runCheck(index, file);
   const planFindings = findings.filter((finding) => finding.rule.startsWith('plan/'));
+
   return planFindings.map((finding) => `${finding.line} ${finding.rule}`);
 };
 
@@ -235,6 +238,7 @@ const reflectPlan = (rows: string[]): string => {
     `| ${PLAN_START} | 작성 |`,
     '',
   ];
+
   return lines.join('\n');
 };
 

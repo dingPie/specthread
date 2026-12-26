@@ -27,24 +27,30 @@ export const MARKER_TYPES_COMMENT = `종류의 의미와 처리자는 ${PENDING_
 /** 같은 들여쓰기의 주석 줄로 만든다 */
 const commentLines = (lines: string[], indent: string): string => {
   const commented = lines.map((line) => `${indent}// ${line}`);
+
   return commented.join("\n");
 };
 
+/** 확장자 목록 한 줄의 최대 길이 */
+const WRAP_WIDTH = 72;
+
 /** 한 줄이 너무 길어지지 않게 확장자를 묶는다. 항목 추가 시 뒤쪽만 흐른다 */
-const wrapList = (items: string[], indent: string, width = 72): string => {
+const wrapList = (items: string[], indent: string): string => {
   const lines: string[] = [];
   let line = "";
   items.forEach((item, i) => {
     const piece = `"${item}"${i < items.length - 1 ? "," : ""}`;
     const next = line === "" ? piece : `${line} ${piece}`;
-    if (indent.length + next.length > width && line !== "") {
+    if (indent.length + next.length > WRAP_WIDTH && line !== "") {
       lines.push(indent + line);
       line = piece;
       return;
     }
     line = next;
   });
-  if (line !== "") lines.push(indent + line);
+  if (line !== "") {
+    lines.push(indent + line);
+  }
   return lines.join("\n");
 };
 
@@ -66,12 +72,14 @@ const tidyEntry = (entry: TidyEntry): string => {
 
 const tidyValue = (entries: TidyEntry[]): string => {
   const lines = entries.map((entry) => `    ${tidyEntry(entry)}`);
+
   return `  "tidy": [\n${lines.join(",\n")}\n  ],`;
 };
 
 /** 값 블록의 각 줄을 같은 들여쓰기의 주석으로 바꾼다 */
 const commentOut = (text: string): string => {
   const lines = text.split("\n").map((line) => `  // ${line.slice(2)}`);
+
   return lines.join("\n");
 };
 

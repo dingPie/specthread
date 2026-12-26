@@ -2,6 +2,7 @@
  * 파일 시스템 읽기. 여러 곳이 같은 방식으로 파일을 확인할 때 쓴다.
  */
 import { existsSync, readFileSync, statSync } from "node:fs";
+
 import { isPlainObject } from "./type-guards.ts";
 
 export const isFile = (path: string): boolean =>
@@ -13,6 +14,7 @@ export const readJsonObject = (path: string): Record<string, unknown> | null => 
 
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+
     return isPlainObject(parsed) ? parsed : null;
   } catch {
     return null;

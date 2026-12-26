@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+
 import { tidyCandidates } from '../tidy-detect.ts';
 
 const withDir = (files: Record<string, string>, fn: (root: string) => void) => {
