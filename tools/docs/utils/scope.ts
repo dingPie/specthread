@@ -92,7 +92,7 @@ export const tailOrderOk = (headings: Heading[]): boolean => {
 };
 
 /** 규칙 id 의 군 */
-export const groupOf = (rule: RuleId): RuleGroup => rule.split("/")[0] as RuleGroup;
+const groupOf = (rule: RuleId): RuleGroup => rule.split("/")[0] as RuleGroup;
 
 /**
  * 이 파일에서 유지할 규칙군. null 이면 전부, 빈 집합이면 하나도 없음.

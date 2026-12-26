@@ -20,7 +20,7 @@ import type {
 } from "../config.schema.ts";
 
 /** config.fileKinds 에서 확장자 → kind 역매핑을 만든다 */
-export const buildExtMap = (kinds: FileKindsConfig): Map<string, FileKind> => {
+const buildExtMap = (kinds: FileKindsConfig): Map<string, FileKind> => {
   const map = new Map<string, FileKind>();
   for (const ext of kinds.doc) {
     map.set(ext.toLowerCase(), "doc");

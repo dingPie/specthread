@@ -52,7 +52,7 @@ export type PathConfig = string[];
  * 규칙은 독립적이지 않다 (heading 이 깨지면 section-ref 가 깨짐).
  * 개별 레벨이 아닌 기능 플래그로 묶는다.
  */
-export interface FeaturesConfig {
+interface FeaturesConfig {
   /** 마커 체계 전체. false → marker/*, pending/* 검사 + pending 추적 비활성화 */
   markers: boolean;
   /** 참조 절 자동 생성. false → reference/* 검사 + gen references 스킵 */
@@ -82,7 +82,7 @@ export interface TidyEntry {
 // 마커 체계
 // ---------------------------------------------------------------------------
 
-export interface MarkersConfig {
+interface MarkersConfig {
   /**
    * 마커 종류. "system" 은 코어 예약, 나머지는 프로젝트 정의.
    * 마커와 관리 문서 항목의 종류가 여기 없으면 `marker/unknown-type`.

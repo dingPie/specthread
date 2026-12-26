@@ -84,7 +84,7 @@ const unfinishedSteps = (file: IndexedFile): Finding[] => {
 
 const LINK = /\[[^\]]*\]\(([^)\s]+)\)/g;
 
-export interface ReflectTarget {
+interface ReflectTarget {
   doc: IndexedFile;
   /** 반영 대상 표에서 이 문서를 적은 행 */
   line: number;

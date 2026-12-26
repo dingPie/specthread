@@ -21,10 +21,10 @@ import { isWorkDoc } from '../utils/scope.ts';
 import type { DocIndex, GenTarget, IndexedFile } from '../types.ts';
 
 /** 관리 문서인지. 표는 그 한 파일에만 붙는다 */
-export const isPendingDoc = (file: IndexedFile): boolean => file.path === PENDING_PATH;
+const isPendingDoc = (file: IndexedFile): boolean => file.path === PENDING_PATH;
 
 /** 표 한 행이 되는 항목 하나 */
-export interface SummaryRow {
+interface SummaryRow {
   slug: string;
   title: string;
   anchor: string;
@@ -138,7 +138,7 @@ const rows = ({ lines, items: itemLines }: SectionItems, sites: Map<string, numb
   });
 
 /** 표 블록. 절 헤딩과 첫 항목 사이에 놓일 모양 그대로 (앞뒤 빈 줄 포함) */
-export const summaryTable = (list: SummaryRow[]): string[] => [
+const summaryTable = (list: SummaryRow[]): string[] => [
   '',
   '| id | 항목 | 해결 예정 | 걸린 곳 |',
   '|----|-----|--------|-------|',

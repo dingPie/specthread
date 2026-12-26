@@ -16,10 +16,10 @@ import type { TidyEntry } from "../config.schema.ts";
  *   Codex 는 종료 코드 2 면 도구 결과를 실패 내용으로 바꿔서, 모델이 편집이 거부되었다고 본다
  * - none: 알릴 필드가 없다. `{}` 만 출력한다
  */
-export type PostEditReply = "stderr-exit2" | "additional-context" | "none";
+type PostEditReply = "stderr-exit2" | "additional-context" | "none";
 
 /** Stop 훅이 에이전트를 한 번 더 진행시킬 때의 `decision` 값 */
-export type StopDecision = "block" | "continue";
+type StopDecision = "block" | "continue";
 
 /** Claude Code 의 PostToolUse 가 stderr 를 에이전트에게 보여 주는 종료 코드 */
 export const HOOK_BLOCK_EXIT = 2;
@@ -46,7 +46,7 @@ export interface HookEvent {
 }
 
 /** 훅을 설정하는 프로젝트 파일. Claude Code·Codex 는 `hooks` 아래, Antigravity 는 훅 이름 아래에 이벤트를 둔다 */
-export interface HookConfig {
+interface HookConfig {
   path: string;
   /** 이벤트를 담는 객체까지의 키 */
   parentKeys: string[];

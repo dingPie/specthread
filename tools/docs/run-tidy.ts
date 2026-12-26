@@ -24,7 +24,7 @@ export interface TidyOptions {
   files: string[] | null;
 }
 
-export interface StepResult {
+interface StepResult {
   command: string;
   status: number;
   output: string;

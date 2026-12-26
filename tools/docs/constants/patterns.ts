@@ -36,7 +36,7 @@ export const PENDING_ITEM = new RegExp(`^(?:\\s*-|###)\\s+[\`\\[]+(${KIND})::(${
  * `작성일 <ISO 날짜>` 에 `/ 해결 예정 <라벨>` 이 붙을 수 있다. 낱말이 두 값을 갈라
  * 말하므로 방향을 나타내는 기호가 필요 없다. `해결 예정` 이 없으면 미정이다.
  */
-export const TIMEPOINT = /작성일\s+(\d{4}-\d{2}-\d{2})(?:\s*\/\s*해결 예정\s+([^\n]+))?/;
+const TIMEPOINT = /작성일\s+(\d{4}-\d{2}-\d{2})(?:\s*\/\s*해결 예정\s+([^\n]+))?/;
 
 /** 전역 플래그가 필요한 자리용. 같은 형식을 두 번 적지 않으려고 여기서 만든다 */
 export const timepointGlobal = (): RegExp => new RegExp(TIMEPOINT.source, 'g');

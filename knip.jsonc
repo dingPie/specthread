@@ -1,0 +1,11 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  // 실행 시작점. 배포하는 CLI, 테스트, 이 레포의 Claude Code 훅이다.
+  // CLI 의 명령 파일은 cli.ts 의 동적 import 를 따라가며 찾는다
+  "entry": [
+    "tools/docs/bin/cli.ts",
+    "tools/docs/__tests__/*.test.ts",
+    "tools/hooks/*.mjs"
+  ],
+  "project": ["tools/**/*.{ts,mjs}"]
+}

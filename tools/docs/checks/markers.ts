@@ -12,7 +12,7 @@ import { inChangeLog, isWorkDoc } from "../utils/scope.ts";
 import type { DocIndex, Finding, IndexedFile } from "../types.ts";
 
 /** 관리 문서 항목 id → 그 헤딩 줄 번호. 변경 이력 안의 것은 과거 기록이라 뺀다 */
-export const pendingItemLines = (pending: IndexedFile): Map<string, number> => {
+const pendingItemLines = (pending: IndexedFile): Map<string, number> => {
   const out = new Map<string, number>();
 
   const collect = (raw: string, i: number) => {

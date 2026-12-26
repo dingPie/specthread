@@ -19,7 +19,7 @@ import type { GenTarget, Heading } from "../types.ts";
  * `##` 만 넣는다. `###` 까지 넣으면 목차가 본문보다 긴 문서가 나온다.
  * 꼬리 절도 넣는다 - 참조·보류 사항·변경 이력이 어디 있는지 알아야 한다.
  */
-export const tocLines = (headings: Heading[]): string[] =>
+const tocLines = (headings: Heading[]): string[] =>
   headings
     .filter((h) => h.level === 2)
     .map((h) => `- [${h.raw}](#${slugify(h.raw)})`);
